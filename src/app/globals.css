@@ -4,16 +4,51 @@
 
 @theme inline {
   --font-sans: "Segoe UI", system-ui, -apple-system, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.editorial-bg {
+  background-color: #f6f2ea;
+  background-image:
+    radial-gradient(circle at 88% 12%, rgba(217, 72, 15, 0.08), transparent 36%),
+    radial-gradient(circle at 12% 70%, rgba(15, 118, 110, 0.07), transparent 40%);
+}
+
+.dark .editorial-bg {
+  background-color: #111210;
+  background-image:
+    radial-gradient(circle at 88% 12%, rgba(249, 115, 22, 0.1), transparent 36%),
+    radial-gradient(circle at 12% 70%, rgba(20, 184, 166, 0.08), transparent 40%);
+}
+
+.paper-card {
+  background-color: #ffffff;
+  border-color: #e6dfd3;
+}
+
+.dark .paper-card {
+  background-color: #1a1b18;
+  border-color: #2d2e29;
 }
 
 .hero-grid {
-  background-color: #0b1a2e;
+  background-color: #f6f2ea;
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.14), transparent 40%),
-    radial-gradient(circle at 82% 15%, rgba(20, 184, 166, 0.16), transparent 42%);
-  background-size: 36px 36px, 36px 36px, 100% 100%, 100% 100%;
+    radial-gradient(circle at 85% 20%, rgba(217, 72, 15, 0.09), transparent 38%),
+    radial-gradient(circle at 10% 80%, rgba(15, 118, 110, 0.07), transparent 40%);
+  color: #171614;
+}
+
+.dark .hero-grid {
+  background-color: #151613;
+  background-image:
+    radial-gradient(circle at 85% 20%, rgba(249, 115, 22, 0.12), transparent 38%),
+    radial-gradient(circle at 10% 80%, rgba(20, 184, 166, 0.1), transparent 40%);
+  color: #f5f3ee;
 }
 
 html {
@@ -25,7 +60,6 @@ body {
   overflow-x: hidden;
 }
 
-/* Custom range slider polish */
 input[type="range"].km-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -40,9 +74,9 @@ input[type="range"].km-slider::-webkit-slider-thumb {
   width: 20px;
   height: 20px;
   border-radius: 9999px;
-  background: #f59e0b;
+  background: #d9480f;
   border: 2.5px solid #ffffff;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 2px 6px rgba(23, 22, 20, 0.28);
   cursor: pointer;
 }
 
@@ -50,8 +84,8 @@ input[type="range"].km-slider::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border-radius: 9999px;
-  background: #f59e0b;
+  background: #d9480f;
   border: 2.5px solid #ffffff;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 2px 6px rgba(23, 22, 20, 0.28);
   cursor: pointer;
 }

@@ -1,56 +1,50 @@
 import Link from "next/link";
-import { Gauge } from "lucide-react";
-import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
+import { APP_NAME } from "@/lib/constants";
 
 export function Footer() {
   return (
-    <footer className="mt-16 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0d1522]">
+    <footer className="mt-20 border-t border-[#e4ddd1] bg-white dark:border-[#2a2b26] dark:bg-[#151613]">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <div className="grid gap-8 md:grid-cols-3">
           <div>
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0b1a2e] text-amber-400 dark:bg-amber-400 dark:text-slate-950">
-                <Gauge className="h-4 w-4" />
-              </div>
-              <span className="font-extrabold text-slate-900 dark:text-white">
-                {APP_NAME}
-              </span>
-            </div>
-            <p className="mt-2 max-w-sm text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-              {APP_TAGLINE}. Independent, non-partisan citizen feedback paired separately
-              with source-cited public records.
+            <span className="font-display text-xl font-bold text-[#171614] dark:text-[#f5f3ee]">
+              {APP_NAME}
+            </span>
+            <p className="mt-2 max-w-sm text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+              Independent public report cards for every chair in India — MPs, MLAs,
+              Corporators, DM/Collector, GST, Police &amp; Municipal offices. Fact and
+              opinion are always kept separate.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-x-8 gap-y-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+          <div className="flex flex-wrap gap-x-10 gap-y-2 text-xs font-semibold text-stone-600 dark:text-stone-300">
             <div className="flex flex-col gap-2">
-              <span className="text-[11px] uppercase tracking-wide text-slate-400">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-stone-400">
                 Explore
               </span>
-              <Link href="/" className="hover:text-amber-600">Directory</Link>
-              <Link href="/compare" className="hover:text-amber-600">Compare</Link>
-              <Link href="/who" className="hover:text-amber-600">Who Does What?</Link>
+              <Link href="/" className="hover:text-[#d9480f]">Explore Chairs</Link>
+              <Link href="/compare" className="hover:text-[#d9480f]">Compare Side-by-Side</Link>
+              <Link href="/who" className="hover:text-[#d9480f]">Who Fixes It?</Link>
             </div>
             <div className="flex flex-col gap-2">
-              <span className="text-[11px] uppercase tracking-wide text-slate-400">
-                Trust & Legal
+              <span className="text-[10px] font-bold uppercase tracking-widest text-stone-400">
+                Trust &amp; Policy
               </span>
-              <Link href="/guidelines" className="hover:text-amber-600">Guidelines & Methodology</Link>
-              <Link href="/privacy" className="hover:text-amber-600">Privacy (DPDP Act)</Link>
-              <Link href="/grievance" className="hover:text-amber-600">Right of Reply / Grievance</Link>
+              <Link href="/guidelines" className="hover:text-[#d9480f]">Methodology</Link>
+              <Link href="/privacy" className="hover:text-[#d9480f]">Privacy (DPDP Act)</Link>
+              <Link href="/grievance" className="hover:text-[#d9480f]">Right of Reply</Link>
             </div>
           </div>
 
-          <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-3.5 text-[11px] leading-relaxed text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-            <strong className="font-bold">Disclaimer (Phase 1 Demo):</strong> All profiles,
-            ratings, and numbers currently shown are <strong>fictional demo entries</strong>{" "}
-            for testing. Citizen ratings represent subjective opinions, not official evaluations,
-            legal findings, or election endorsements.
+          <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-3.5 text-[11px] leading-relaxed text-orange-950 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-200">
+            <strong>Demo Notice:</strong> Current Phase 1 profiles and ratings are{" "}
+            <strong>fictional sample entries</strong> for testing. Citizen scores reflect
+            subjective experiences — not official evaluations or legal findings.
           </div>
         </div>
-        <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-slate-100 pt-5 text-[11px] text-slate-400 sm:flex-row sm:items-center dark:border-slate-800">
+        <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-stone-100 pt-5 text-[11px] text-stone-400 sm:flex-row sm:items-center dark:border-stone-800">
           <span>© {new Date().getFullYear()} {APP_NAME} · Non-partisan civic project</span>
-          <span>No raw IP addresses stored · Salted voter deduplication</span>
+          <span>No raw IP stored · Salted voter deduplication · Cloudflare Turnstile ready</span>
         </div>
       </div>
     </footer>

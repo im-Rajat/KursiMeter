@@ -37,60 +37,38 @@ export function ShareCardModal({ profile, open, onClose }: ShareCardModalProps) 
     canvas.width = w;
     canvas.height = h;
 
-    // Background
-    ctx.fillStyle = "#0b1a2e";
+    // Warm editorial paper background
+    ctx.fillStyle = "#f6f2ea";
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle grid
-    ctx.strokeStyle = "rgba(255,255,255,0.06)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x < w; x += 48) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
-    }
-    for (let y = 0; y < h; y += 48) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
-    }
-
-    // Top accent bar
-    const roleAccent = ROLE_META[profile.roleCategory].accentHex;
-    ctx.fillStyle = roleAccent;
-    ctx.fillRect(0, 0, w, 12);
+    // Top vermilion editorial bar
+    ctx.fillStyle = "#d9480f";
+    ctx.fillRect(0, 0, w, 16);
 
     // Brand label
-    ctx.fillStyle = "#fbbf24";
-    ctx.font = "bold 26px Segoe UI, sans-serif";
-    ctx.fillText("KURSIMETER · PUBLIC REPORT CARD", 64, 78);
+    ctx.fillStyle = "#171614";
+    ctx.font = "bold 28px Georgia, serif";
+    ctx.fillText("KursiMeter · Public Report Card", 64, 78);
 
-    // Demo pill
-    ctx.fillStyle = "rgba(251,191,36,0.16)";
-    ctx.fillRect(w - 250, 48, 186, 40);
-    ctx.fillStyle = "#fcd34d";
+    // Role pill
+    ctx.fillStyle = "#ffedd5";
+    ctx.fillRect(w - 300, 46, 236, 42);
+    ctx.fillStyle = "#c2410c";
     ctx.font = "bold 18px Segoe UI, sans-serif";
-    ctx.fillText("PHASE 1 DEMO", w - 226, 75);
-
-    // Role badge text
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "bold 22px Segoe UI, sans-serif";
-    ctx.fillText(ROLE_META[profile.roleCategory].label.toUpperCase(), 64, 150);
+    ctx.fillText(ROLE_META[profile.roleCategory].label.toUpperCase().slice(0, 22), w - 280, 74);
 
     // Title (wrap cleanly)
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 46px Segoe UI, sans-serif";
+    ctx.fillStyle = "#171614";
+    ctx.font = "bold 46px Georgia, serif";
     const words = profile.title.split(" ");
     let line = "";
-    let ly = 212;
+    let ly = 195;
     for (const word of words) {
       const test = line ? `${line} ${word}` : word;
       if (ctx.measureText(test).width > 640) {
         ctx.fillText(line, 64, ly);
         line = word;
-        ly += 54;
+        ly += 56;
       } else {
         line = test;
       }
@@ -98,7 +76,7 @@ export function ShareCardModal({ profile, open, onClose }: ShareCardModalProps) 
     if (line) ctx.fillText(line, 64, ly);
 
     // Subtitle
-    ctx.fillStyle = "#cbd5e1";
+    ctx.fillStyle = "#57534e";
     ctx.font = "24px Segoe UI, sans-serif";
     ctx.fillText(profile.subtitle, 64, ly + 48);
 
@@ -110,51 +88,54 @@ export function ShareCardModal({ profile, open, onClose }: ShareCardModalProps) 
     for (const t of tags) {
       const text = `${t.label} (${t.count})`;
       const tw = ctx.measureText(text).width + 36;
-      ctx.fillStyle =
-        t.sentiment === "positive"
-          ? "rgba(16,185,129,0.2)"
-          : "rgba(244,63,94,0.2)";
+      ctx.fillStyle = t.sentiment === "positive" ? "#dcfce7" : "#ffe4e6";
       ctx.fillRect(tx, ty, tw, 44);
-      ctx.fillStyle = t.sentiment === "positive" ? "#6ee7b7" : "#fda4af";
+      ctx.fillStyle = t.sentiment === "positive" ? "#166534" : "#9f1239";
       ctx.fillText(text, tx + 18, ty + 29);
       tx += tw + 14;
     }
 
-    // Score card on right
+    // Hard-shadow Score Card on right
     const score = profile.stats.bayesianScore;
-    ctx.fillStyle = "rgba(255,255,255,0.08)";
-    ctx.fillRect(760, 150, 256, 250);
-    ctx.strokeStyle =
-      score === null
-        ? "#64748b"
-        : score >= 3.5
-          ? "#10b981"
-          : score >= 2.0
-            ? "#f59e0b"
-            : "#f43f5e";
-    ctx.lineWidth = 5;
-    ctx.strokeRect(760, 150, 256, 250);
-
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "bold 18px Segoe UI, sans-serif";
-    ctx.fillText("CITIZEN SCORE", 815, 200);
-
+    ctx.fillStyle = "#171614";
+    ctx.fillRect(772, 162, 256, 260);
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 88px Segoe UI, sans-serif";
-    ctx.fillText(scoreText, 818, 298);
+    ctx.fillRect(760, 150, 256, 260);
+    ctx.strokeStyle = "#171614";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(760, 150, 256, 260);
 
-    ctx.fillStyle = "#cbd5e1";
+    const scoreColor =
+      score === null
+        ? "#78716c"
+        : score >= 4.0
+          ? "#15803d"
+          : score >= 3.0
+            ? "#0f766e"
+            : score >= 2.0
+              ? "#d9480f"
+              : "#dc2626";
+
+    ctx.fillStyle = "#78716c";
+    ctx.font = "bold 17px Segoe UI, sans-serif";
+    ctx.fillText("METER SCORE", 826, 200);
+
+    ctx.fillStyle = scoreColor;
+    ctx.font = "bold 90px Segoe UI, sans-serif";
+    ctx.fillText(scoreText, 816, 300);
+
+    ctx.fillStyle = "#57534e";
     ctx.font = "bold 22px Segoe UI, sans-serif";
-    ctx.fillText("out of 5.0", 832, 336);
+    ctx.fillText("out of 5.0", 832, 340);
 
-    ctx.fillStyle = "#fbbf24";
-    ctx.font = "20px Segoe UI, sans-serif";
-    ctx.fillText(`${profile.stats.ratingCount} ratings`, 838, 374);
+    ctx.fillStyle = "#d9480f";
+    ctx.font = "bold 20px Segoe UI, sans-serif";
+    ctx.fillText(`${profile.stats.ratingCount} citizen votes`, 808, 378);
 
     // Footer bar
-    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    ctx.fillStyle = "#ebe4d6";
     ctx.fillRect(0, 520, w, 80);
-    ctx.fillStyle = "#94a3b8";
+    ctx.fillStyle = "#57534e";
     ctx.font = "20px Segoe UI, sans-serif";
     ctx.fillText("kursimeter.vercel.app  ·  Opinion ≠ Official Record", 64, 568);
   }, [open, profile, scoreText]);

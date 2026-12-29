@@ -3,52 +3,73 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Gauge,
-  Globe,
-  Menu,
-  Moon,
-  Plus,
-  Sun,
-  X,
-} from "lucide-react";
+import { Menu, Moon, Plus, Sun, X } from "lucide-react";
 import { useApp } from "./AppProvider";
-import { APP_NAME, APP_TAGLINE, SUPPORTED_LANGUAGES } from "@/lib/constants";
+import { APP_NAME } from "@/lib/constants";
 
 const NAV_LINKS = [
-  { href: "/", label: "Directory" },
+  { href: "/", label: "Explore" },
   { href: "/compare", label: "Compare" },
-  { href: "/who", label: "Who Does What?" },
-  { href: "/guidelines", label: "Guidelines" },
-  { href: "/moderation", label: "Moderation" },
+  { href: "/who", label: "Who Fixes It?" },
+  { href: "/guidelines", label: "Methodology" },
+  { href: "/moderation", label: "Moderate" },
 ];
 
 export function Navbar() {
   const pathname = usePathname();
   const { theme, toggleTheme, compareList, openSuggest } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [langOpen, setLangOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-[#0d1522]/95">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-        {/* Brand */}
-        <Link href="/" className="flex shrink-0 items-center gap-2.5 group">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0b1a2e] text-amber-400 shadow-sm transition-transform group-hover:scale-105 dark:bg-amber-400 dark:text-slate-950">
-            <Gauge className="h-5 w-5" />
-          </div>
-          <div className="leading-tight">
-            <div className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
+    <header className="sticky top-0 z-40 border-b border-[#e4ddd1] bg-[#f6f2ea]/95 backdrop-blur-md dark:border-[#2a2b26] dark:bg-[#111210]/95">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        {/* Custom KursiMeter Brand Mark */}
+        <Link href="/" className="flex shrink-0 items-center gap-2.5 group outline-none">
+          <svg
+            width="36"
+            height="36"
+            viewBox="0 0 36 36"
+            className="shrink-0"
+            aria-hidden="true"
+          >
+            <rect width="36" height="36" rx="10" fill="#171614" />
+            <path
+              d="M8 23 A10 10 0 0 1 28 23"
+              fill="none"
+              stroke="#57534e"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+            />
+            <path
+              d="M8 23 A10 10 0 0 1 23 14.3"
+              fill="none"
+              stroke="#f97316"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+            />
+            <line
+              x1="18"
+              y1="23"
+              x2="23.5"
+              y2="15"
+              stroke="#f6f2ea"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+            <circle cx="18" cy="23" r="2.2" fill="#f6f2ea" />
+          </svg>
+          <div className="leading-none">
+            <span className="font-display text-xl font-bold tracking-tight text-[#171614] dark:text-[#f5f3ee]">
               {APP_NAME}
-            </div>
-            <div className="hidden text-[11px] font-medium text-slate-500 sm:block dark:text-slate-400">
-              {APP_TAGLINE}
-            </div>
+            </span>
+            <span className="hidden pl-1.5 text-[10px] font-bold uppercase tracking-widest text-[#d9480f] sm:inline">
+              IN
+            </span>
           </div>
         </Link>
 
-        {/* Desktop Pill Nav */}
-        <nav className="hidden items-center gap-1 rounded-full border border-slate-200 bg-slate-50 p-1 lg:flex dark:border-slate-700/80 dark:bg-slate-900/80">
+        {/* Editorial Underline Navigation (NO pill capsule!) */}
+        <nav className="hidden items-center gap-6 md:flex">
           {NAV_LINKS.map((item) => {
             const active =
               item.href === "/"
@@ -62,13 +83,16 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+                className={`relative py-5 text-sm font-semibold transition-colors ${
                   active
-                    ? "bg-[#0b1a2e] text-white shadow-sm dark:bg-amber-400 dark:text-slate-950"
-                    : "text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                    ? "text-[#171614] dark:text-white"
+                    : "text-stone-500 hover:text-[#171614] dark:text-stone-400 dark:hover:text-white"
                 }`}
               >
                 {label}
+                {active && (
+                  <span className="absolute inset-x-0 bottom-0 h-[3px] rounded-t-full bg-[#d9480f]" />
+                )}
               </Link>
             );
           })}
@@ -76,91 +100,41 @@ export function Navbar() {
 
         {/* Right Controls */}
         <div className="flex items-center gap-2">
-          {/* Language dropdown */}
-          <div className="relative hidden sm:block">
-            <button
-              type="button"
-              onClick={() => setLangOpen((o) => !o)}
-              className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-            >
-              <Globe className="h-3.5 w-3.5 text-slate-500" />
-              English
-            </button>
-            {langOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setLangOpen(false)}
-                />
-                <div className="absolute right-0 z-20 mt-2 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-                  <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                    Languages (Phase 3 i18n)
-                  </div>
-                  <div className="grid max-h-64 grid-cols-2 gap-1 overflow-y-auto">
-                    {SUPPORTED_LANGUAGES.map((l) => (
-                      <button
-                        key={l.code}
-                        type="button"
-                        onClick={() => setLangOpen(false)}
-                        className={`rounded-lg px-2 py-1.5 text-left text-xs ${
-                          l.live
-                            ? "bg-amber-50 font-bold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300"
-                            : "text-slate-500 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800"
-                        }`}
-                      >
-                        <div>{l.native}</div>
-                        <div className="text-[10px] opacity-70">
-                          {l.live ? "Active" : "Soon"}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Theme toggle */}
           <button
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle dark mode"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-slate-800"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#dcd4c6] bg-white text-stone-700 transition hover:border-stone-400 dark:border-stone-700 dark:bg-[#1e1f1b] dark:text-amber-300"
           >
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
 
-          {/* Suggest CTA */}
           <button
             type="button"
             onClick={() => openSuggest()}
-            className="hidden items-center gap-1.5 rounded-full bg-[#0b1a2e] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 sm:flex dark:bg-amber-400 dark:text-slate-950 dark:hover:bg-amber-300"
+            className="hidden items-center gap-1.5 rounded-xl bg-[#d9480f] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#c2410c] sm:flex"
           >
             <Plus className="h-3.5 w-3.5" />
-            Suggest Official
+            Add Chair / Transfer
           </button>
 
-          {/* Mobile Menu Button */}
           <button
             type="button"
             aria-label="Toggle menu"
             onClick={() => setMobileOpen((o) => !o)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 lg:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#dcd4c6] bg-white text-stone-700 md:hidden dark:border-stone-700 dark:bg-[#1e1f1b] dark:text-stone-200"
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-3 lg:hidden dark:border-slate-800 dark:bg-[#0d1522]">
+        <div className="border-t border-[#e4ddd1] bg-[#f6f2ea] px-4 py-3 md:hidden dark:border-stone-800 dark:bg-[#151613]">
           <div className="flex flex-col gap-1">
             {NAV_LINKS.map((item) => {
               const active =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname.startsWith(item.href);
+                item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
@@ -168,8 +142,8 @@ export function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className={`rounded-xl px-3.5 py-2.5 text-sm font-semibold ${
                     active
-                      ? "bg-[#0b1a2e] text-white dark:bg-amber-400 dark:text-slate-950"
-                      : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                      ? "bg-[#171614] text-white dark:bg-[#d9480f]"
+                      : "text-stone-700 hover:bg-white dark:text-stone-200 dark:hover:bg-stone-800"
                   }`}
                 >
                   {item.href === "/compare" && compareList.length > 0
@@ -184,10 +158,10 @@ export function Navbar() {
                 setMobileOpen(false);
                 openSuggest();
               }}
-              className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-slate-950"
+              className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-[#d9480f] px-4 py-2.5 text-sm font-bold text-white"
             >
               <Plus className="h-4 w-4" />
-              Suggest Official / Report Transfer
+              Add Chair / Report Transfer
             </button>
           </div>
         </div>

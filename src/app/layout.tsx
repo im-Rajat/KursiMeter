@@ -8,18 +8,18 @@ import { SuggestModal } from "@/components/SuggestModal";
 
 export const metadata: Metadata = {
   title: {
-    default: "KursiMeter — Public Report Card for Every Chair",
+    default: "KursiMeter — Every Chair Has a Report Card",
     template: "%s · KursiMeter",
   },
   description:
-    "Rate and compare India's elected representatives (MP, MLA, Corporator) and public offices (DM/Collector, GST, Police, Municipal) on a strict 0.0–5.0 scale with verified public records.",
+    "Rate and compare India's elected representatives (MP, MLA, Corporator) and public offices (DM/Collector, GST, Police, Municipal) on a strict 0.0–5.0 meter, separate from verified public records.",
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL || "https://kursimeter.vercel.app"
   ),
   openGraph: {
-    title: "KursiMeter — Public Report Card for Every Chair",
+    title: "KursiMeter — Every Chair Has a Report Card",
     description:
-      "Non-partisan citizen ratings (0.0–5.0) paired with separate verified public records for MPs, MLAs, DM, GST, Police & Municipal offices.",
+      "Non-partisan 0.0–5.0 citizen meter paired separately with verified public records for MPs, MLAs, DM, GST, Police & Municipal offices.",
     type: "website",
   },
 };
@@ -47,7 +47,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen bg-[#f5f7fa] text-slate-900 antialiased transition-colors dark:bg-[#090f19] dark:text-slate-100">
+      <body className="min-h-screen bg-[#f6f2ea] text-[#171614] antialiased transition-colors dark:bg-[#111210] dark:text-[#f5f3ee]">
         <AppProvider>
           <div className="flex min-h-screen flex-col">
             <Navbar />
