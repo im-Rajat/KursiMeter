@@ -434,7 +434,8 @@ export async function listProfiles(filter: ListProfilesFilter = {}) {
         if (effState) qb = qb.eq("state", effState);
         if (effDist) {
           const safeDist = sanitizePostgrestSearch(effDist);
-          qb = qb.or(`district.ilike.%${safeDist}%,constituency.ilike.%${safeDist}%`);
+          // Exact case-insensitive match so "East Delhi" doesn't leak "North East Delhi" / "South East Delhi"
+          qb = qb.or(`district.ilike.${safeDist},constituency.ilike.${safeDist}`);
         }
         if (role !== "all") qb = qb.eq("role_category", role);
         if (filter.cohort && filter.cohort !== "all") {
@@ -460,7 +461,10 @@ export async function listProfiles(filter: ListProfilesFilter = {}) {
       if (sort === "record" || sort === "trending") {
         qb = qb.order("official_record->percentile", { ascending: false, nullsFirst: false });
       }
-      qb = qb.order("title", { ascending: true }).range(start, start + limit - 1);
+      qb = qb
+        .order("entity_type", { ascending: true })
+        .order("title", { ascending: true })
+        .range(start, start + limit - 1);
 
       let { data: rows, error, count } = await qb;
       if (error) throw new Error(error.message);
@@ -476,6 +480,7 @@ export async function listProfiles(filter: ListProfilesFilter = {}) {
             skipQuery: true,
           })
             .order("official_record->percentile", { ascending: false, nullsFirst: false })
+            .order("entity_type", { ascending: true })
             .order("title", { ascending: true })
             .range(start, start + limit - 1);
           const pinRes = await pinQb;
@@ -488,6 +493,7 @@ export async function listProfiles(filter: ListProfilesFilter = {}) {
               skipQuery: true,
             })
               .order("official_record->percentile", { ascending: false, nullsFirst: false })
+              .order("entity_type", { ascending: true })
               .order("title", { ascending: true })
               .range(start, start + limit - 1);
             if (!stateRes.error) {

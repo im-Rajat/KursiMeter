@@ -348,6 +348,120 @@ const profileRows = [];
 const tenureRows = [];
 const seenSlugs = new Set();
 
+const DELHI_AC_TO_DISTRICT = {
+  // East Delhi
+  "Gandhi Nagar": "East Delhi",
+  Kondli: "East Delhi",
+  "Krishna Nagar": "East Delhi",
+  "Laxmi Nagar": "East Delhi",
+  Patparganj: "East Delhi",
+  Trilokpuri: "East Delhi",
+  // Shahdara
+  Babarpur: "Shahdara",
+  "Rohtas Nagar": "Shahdara",
+  Seemapuri: "Shahdara",
+  Shahdara: "Shahdara",
+  "Vishwas Nagar": "Shahdara",
+  // North East Delhi
+  Ghonda: "North East Delhi",
+  Gokalpur: "North East Delhi",
+  "Karawal Nagar": "North East Delhi",
+  Mustafabad: "North East Delhi",
+  Seelampur: "North East Delhi",
+  // Central Delhi
+  Ballimaran: "Central Delhi",
+  Burari: "Central Delhi",
+  "Chandni Chowk": "Central Delhi",
+  "Karol Bagh": "Central Delhi",
+  "Matia Mahal": "Central Delhi",
+  "Sadar Bazar": "Central Delhi",
+  Timarpur: "Central Delhi",
+  // New Delhi
+  "Delhi Cantonment": "New Delhi",
+  "New Delhi": "New Delhi",
+  "Patel Nagar": "New Delhi",
+  "R. K. Puram": "New Delhi",
+  "Rajinder Nagar": "New Delhi",
+  // North Delhi
+  "Adarsh Nagar": "North Delhi",
+  Badli: "North Delhi",
+  Bawana: "North Delhi",
+  "Model Town": "North Delhi",
+  Narela: "North Delhi",
+  Rohini: "North Delhi",
+  "Shakur Basti": "North Delhi",
+  Wazirpur: "North Delhi",
+  // North West Delhi
+  Kirari: "North West Delhi",
+  "Mangol Puri": "North West Delhi",
+  Mundka: "North West Delhi",
+  "Nangloi Jat": "North West Delhi",
+  Rithala: "North West Delhi",
+  "Shalimar Bagh": "North West Delhi",
+  "Sultanpur Majra": "North West Delhi",
+  "Tri Nagar": "North West Delhi",
+  // West Delhi
+  "Hari Nagar": "West Delhi",
+  Janakpuri: "West Delhi",
+  Madipur: "West Delhi",
+  "Moti Nagar": "West Delhi",
+  "Rajouri Garden": "West Delhi",
+  "Tilak Nagar": "West Delhi",
+  // South West Delhi
+  Bijwasan: "South West Delhi",
+  Dwarka: "South West Delhi",
+  Matiala: "South West Delhi",
+  Najafgarh: "South West Delhi",
+  Palam: "South West Delhi",
+  "Uttam Nagar": "South West Delhi",
+  Vikaspuri: "South West Delhi",
+  // South Delhi
+  "Ambedkar Nagar": "South Delhi",
+  Chhatarpur: "South Delhi",
+  Deoli: "South Delhi",
+  "Malviya Nagar": "South Delhi",
+  Mehrauli: "South Delhi",
+  // South East Delhi
+  Badarpur: "South East Delhi",
+  "Greater Kailash": "South East Delhi",
+  Jangpura: "South East Delhi",
+  Kalkaji: "South East Delhi",
+  "Kasturba Nagar": "South East Delhi",
+  Okhla: "South East Delhi",
+  "Sangam Vihar": "South East Delhi",
+  Tughlakabad: "South East Delhi",
+};
+
+const PUDUCHERRY_AC_FIX = {
+  Kadirkamam: "Puducherry",
+  "Kamaraj Nagar": "Puducherry",
+  Ossudu: "Puducherry",
+  Thirubuvanai: "Puducherry",
+  "Neravy T. R. Pattinam": "Karaikal",
+};
+
+function normalizeStateName(raw) {
+  const s = String(raw || "").trim().replace(/\s*\(NCT\)/gi, "").replace(/\s*\(UT\)/gi, "");
+  if (s === "TS" || s === "TG") return "Telangana";
+  if (s === "OR" || s === "OD") return "Odisha";
+  if (s.toLowerCase() === "jammu and kashmir") return "Jammu & Kashmir";
+  return s;
+}
+
+function resolvePrimaryDistrict(p) {
+  const st = normalizeStateName(p.state);
+  const ac = String(p.constituencyName || "").trim();
+  if (st === "Delhi" && p.house === "Vidhan Sabha" && DELHI_AC_TO_DISTRICT[ac]) {
+    return DELHI_AC_TO_DISTRICT[ac];
+  }
+  if (st === "Puducherry" && p.house === "Vidhan Sabha" && PUDUCHERRY_AC_FIX[ac]) {
+    return PUDUCHERRY_AC_FIX[ac];
+  }
+  const districts = Array.isArray(p.districts) ? p.districts.filter(Boolean) : [];
+  const raw = districts[0] || ac || st;
+  return raw === "Pondicherry" ? "Puducherry" : raw.replace(/\s{2,}/g, " ").trim();
+}
+
 // 1. Elected Representatives (5,295 real MPs, RS MPs, MLAs, MLCs)
 for (const p of politicians) {
   const roleCategory =
@@ -362,8 +476,8 @@ for (const p of politicians) {
   seenSlugs.add(slug);
 
   const uuid = deterministicUuid(`pol:${p.id}`);
-  const districts = Array.isArray(p.districts) ? p.districts.filter(Boolean) : [];
-  const primaryDistrict = districts[0] || p.constituencyName || p.state;
+  const normState = normalizeStateName(p.state);
+  const primaryDistrict = resolvePrimaryDistrict(p);
   const email = p.contact?.emails?.[0] || null;
   const portalUrl = p.contact?.source_url || null;
   const termLabel =
@@ -383,12 +497,12 @@ for (const p of politicians) {
     title: p.name,
     subtitle: `${p.constituencyName || primaryDistrict} · ${p.house} · ${p.state}`,
     party_or_dept: p.party || "Independent",
-    state: p.state,
-    state_code: p.stateCode || STATE_CODES[String(p.state).toLowerCase()] || "IN",
+    state: normState,
+    state_code: p.stateCode || STATE_CODES[normState.toLowerCase()] || "IN",
     district: primaryDistrict,
     constituency: p.constituencyName || null,
     pin_codes: getPinsForDistricts([primaryDistrict, p.constituencyName]),
-    address: `${p.constituencyName || primaryDistrict}, ${p.state}`,
+    address: `${p.constituencyName || primaryDistrict}, ${normState}`,
     official_email: email,
     official_portal_url: portalUrl,
     role_explainer: ROLE_EXPLAINERS[roleCategory],
@@ -414,10 +528,12 @@ for (const p of politicians) {
 // Union districts from states-and-districts.json + district_portals.json
 const districtMap = new Map(); // stateCode::districtLower -> { state, stateCode, district, portal }
 for (const st of statesAndDistricts.states || []) {
-  const sc = STATE_CODES[st.state.trim().toLowerCase()] || "IN";
+  const cleanSt = normalizeStateName(st.state);
+  const sc = STATE_CODES[cleanSt.toLowerCase()] || "IN";
   for (const dist of st.districts || []) {
-    const key = `${sc}::${dist.trim().toLowerCase()}`;
-    districtMap.set(key, { state: st.state.trim(), stateCode: sc, district: dist.trim(), portal: null });
+    const cleanDist = dist.trim() === "Pondicherry" ? "Puducherry" : dist.trim().replace(/\s{2,}/g, " ");
+    const key = `${sc}::${cleanDist.toLowerCase()}`;
+    districtMap.set(key, { state: cleanSt, stateCode: sc, district: cleanDist, portal: null });
   }
 }
 for (const portal of Object.values(districtPortals)) {

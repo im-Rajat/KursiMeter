@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
+  Award,
   Building2,
   ChevronLeft,
   ChevronRight,
@@ -12,10 +13,12 @@ import {
   Flame,
   Landmark,
   Layers,
+  MessageSquareText,
   ReceiptIndianRupee,
   Search,
   Shield,
   ShieldAlert,
+  SlidersHorizontal,
   TrendingDown,
   Trophy,
   Users,
@@ -168,6 +171,67 @@ export function DirectoryClient({
           (c) => !availableDistricts.includes(c)
         )
       : [];
+
+  const ELECTED_ROLES: RoleCategory[] = ["MP", "MLA", "MLC", "CORPORATOR"];
+  const OFFICE_ROLES: RoleCategory[] = ["DM", "GST", "POLICE", "MUNICIPAL"];
+  const roleOptions: RoleCategory[] =
+    entityType === "elected"
+      ? ELECTED_ROLES
+      : entityType === "office"
+        ? OFFICE_ROLES
+        : [...ELECTED_ROLES, ...OFFICE_ROLES];
+
+  const SORT_TABS: Array<{
+    value: SortOption;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { value: "trending", label: "Trending", icon: Flame },
+    { value: "top_rated", label: "Top Rated", icon: Trophy },
+    { value: "lowest_rated", label: "Lowest Rated", icon: TrendingDown },
+    { value: "most_reviewed", label: "Most Votes", icon: MessageSquareText },
+    { value: "record", label: "Official Record", icon: Award },
+  ];
+
+  const activeChips: Array<{ key: string; label: string; onRemove: () => void }> = [];
+  if (entityType !== "all") {
+    activeChips.push({
+      key: "entityType",
+      label: entityType === "elected" ? "Elected (MP / MLA)" : "Public Offices",
+      onRemove: () => applyFilter({ entityType: "all", page: 1 }),
+    });
+  }
+  if (stateFilter !== "all") {
+    activeChips.push({
+      key: "state",
+      label: stateFilter,
+      onRemove: () => applyFilter({ state: "all", district: "all", page: 1 }),
+    });
+  }
+  if (districtFilter !== "all") {
+    activeChips.push({
+      key: "district",
+      label: districtFilter,
+      onRemove: () => applyFilter({ district: "all", page: 1 }),
+    });
+  }
+  if (roleFilter !== "all") {
+    activeChips.push({
+      key: "role",
+      label: ROLE_META[roleFilter]?.label ?? roleFilter,
+      onRemove: () => applyFilter({ role: "all", page: 1 }),
+    });
+  }
+  if (query.trim()) {
+    activeChips.push({
+      key: "query",
+      label: `“${query.trim()}”`,
+      onRemove: () => {
+        setSearchInput("");
+        applyFilter({ q: "", page: 1 });
+      },
+    });
+  }
 
   async function fetchDirectory(next: {
     q: string;
@@ -680,13 +744,19 @@ export function DirectoryClient({
                 <button
                   key={tile.role}
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    const nextEntity: EntityType | "all" =
+                      tile.role === "all"
+                        ? "all"
+                        : ELECTED_ROLES.includes(tile.role)
+                          ? "elected"
+                          : "office";
                     applyFilter({
                       role: tile.role,
-                      entityType: "all",
+                      entityType: nextEntity,
                       page: 1,
-                    })
-                  }
+                    });
+                  }}
                   className={`flex flex-col items-start rounded-2xl border p-3 text-left transition ${
                     active
                       ? "border-[#171614] bg-[#171614] text-white shadow-sm dark:border-[#d9480f] dark:bg-[#d9480f]"
@@ -712,76 +782,210 @@ export function DirectoryClient({
           </div>
         </section>
 
-        {/* Compact Inline Filter & Sort Strip */}
-        <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6dfd3] bg-white px-4 py-3 dark:border-[#2d2e29] dark:bg-[#1a1b18]">
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Filter by state"
-              value={stateFilter}
-              onChange={(e) =>
-                applyFilter({ state: e.target.value, district: "all", page: 1 })
-              }
-              className="rounded-xl border border-[#e0d8cb] bg-[#faf8f4] px-3 py-1.5 text-xs font-semibold text-[#171614] outline-none focus:border-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-100"
-            >
-              <option value="all">All States</option>
-              {facets.states.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Filter by district or constituency"
-              value={districtFilter}
-              onChange={(e) => applyFilter({ district: e.target.value, page: 1 })}
-              className="rounded-xl border border-[#e0d8cb] bg-[#faf8f4] px-3 py-1.5 text-xs font-semibold text-[#171614] outline-none focus:border-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-100"
-            >
-              <option value="all">
-                {stateFilter !== "all"
-                  ? "All Districts & Constituencies"
-                  : "All Districts"}
-              </option>
-              <optgroup label="Districts">
-                {availableDistricts.map((d) => (
-                  <option key={`d-${d}`} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </optgroup>
-              {availableConstituencies.length > 0 && (
-                <optgroup label="Constituencies">
-                  {availableConstituencies.map((c) => (
-                    <option key={`c-${c}`} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-
-            <select
-              aria-label="Sort profiles"
-              value={sort}
-              onChange={(e) => applyFilter({ sort: e.target.value as SortOption, page: 1 })}
-              className="rounded-xl border border-[#e0d8cb] bg-[#faf8f4] px-3 py-1.5 text-xs font-semibold text-[#171614] outline-none focus:border-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-100"
-            >
-              <option value="trending">Sort: Trending</option>
-              <option value="top_rated">Sort: Highest Rated (5+ votes)</option>
-              <option value="lowest_rated">Sort: Lowest Rated (5+ votes)</option>
-              <option value="most_reviewed">Sort: Most Votes</option>
-              <option value="record">Sort: Official Record</option>
-            </select>
+        {/* Editorial Entity Switcher + Labeled Filter Studio + Sort Tabs */}
+        <section className="mt-5 space-y-3">
+          {/* 1. Entity Type Switcher (All / Elected / Public Offices) */}
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-[#dfd8ca] bg-[#faf8f4] p-1 dark:border-[#2d2e29] dark:bg-[#141512]">
+            {(
+              [
+                { value: "all", label: "All Chairs", icon: Layers },
+                { value: "elected", label: "Elected (MP / MLA)", icon: Landmark },
+                {
+                  value: "office",
+                  label: "Public Offices (DM / GST / Police / Municipal)",
+                  icon: Building2,
+                },
+              ] as const
+            ).map((opt) => {
+              const active = entityType === opt.value;
+              const Icon = opt.icon;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    const roleStillValid =
+                      roleFilter === "all" ||
+                      opt.value === "all" ||
+                      (opt.value === "elected" && ELECTED_ROLES.includes(roleFilter)) ||
+                      (opt.value === "office" && OFFICE_ROLES.includes(roleFilter));
+                    applyFilter({
+                      entityType: opt.value,
+                      role: roleStillValid ? roleFilter : "all",
+                      page: 1,
+                    });
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    active
+                      ? "bg-[#171614] text-white shadow-xs dark:bg-[#d9480f]"
+                      : "text-stone-600 hover:bg-white hover:text-[#171614] dark:text-stone-300 dark:hover:bg-[#1f201d]"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-            {resolvedPin && (
-              <span className="mr-2 inline-flex items-center rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-800 dark:bg-teal-500/15 dark:text-teal-300">
-                PIN {resolvedPin.pin} → {resolvedPin.district}, {resolvedPin.state}
-              </span>
+          {/* 2. Labeled Filter Panel + Removable Active Chips */}
+          <div className="rounded-2xl border border-[#e6dfd3] bg-white p-4 shadow-[3px_3px_0_rgba(23,22,20,0.06)] dark:border-[#2d2e29] dark:bg-[#1a1b18]">
+            <div className="mb-3 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-stone-400">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[#d9480f]" />
+              Filter Directory
+            </div>
+
+            <div className="grid gap-3 md:grid-cols-3">
+              <div>
+                <label
+                  htmlFor="filter-state"
+                  className="mb-1 block text-[11px] font-bold text-stone-600 dark:text-stone-300"
+                >
+                  State / UT
+                </label>
+                <select
+                  id="filter-state"
+                  value={stateFilter}
+                  onChange={(e) =>
+                    applyFilter({ state: e.target.value, district: "all", page: 1 })
+                  }
+                  className="w-full rounded-xl border border-[#dfd8ca] bg-[#faf8f4] px-3 py-2.5 text-xs font-semibold text-[#171614] outline-none transition focus:border-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-100"
+                >
+                  <option value="all">All States &amp; UTs</option>
+                  {facets.states.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="filter-district"
+                  className="mb-1 block text-[11px] font-bold text-stone-600 dark:text-stone-300"
+                >
+                  District / Constituency
+                </label>
+                <select
+                  id="filter-district"
+                  value={districtFilter}
+                  onChange={(e) => applyFilter({ district: e.target.value, page: 1 })}
+                  className="w-full rounded-xl border border-[#dfd8ca] bg-[#faf8f4] px-3 py-2.5 text-xs font-semibold text-[#171614] outline-none transition focus:border-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-100"
+                >
+                  <option value="all">
+                    {stateFilter !== "all"
+                      ? "All Districts & Constituencies"
+                      : "All Districts"}
+                  </option>
+                  <optgroup label="Districts">
+                    {availableDistricts.map((d) => (
+                      <option key={`d-${d}`} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </optgroup>
+                  {availableConstituencies.length > 0 && (
+                    <optgroup label="Constituencies">
+                      {availableConstituencies.map((c) => (
+                        <option key={`c-${c}`} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="filter-role"
+                  className="mb-1 block text-[11px] font-bold text-stone-600 dark:text-stone-300"
+                >
+                  Role Category
+                </label>
+                <select
+                  id="filter-role"
+                  value={roleFilter}
+                  onChange={(e) => {
+                    const nextRole = e.target.value as RoleCategory | "all";
+                    const nextEntity: EntityType | "all" =
+                      nextRole === "all"
+                        ? entityType
+                        : ELECTED_ROLES.includes(nextRole)
+                          ? "elected"
+                          : "office";
+                    applyFilter({ role: nextRole, entityType: nextEntity, page: 1 });
+                  }}
+                  className="w-full rounded-xl border border-[#dfd8ca] bg-[#faf8f4] px-3 py-2.5 text-xs font-semibold text-[#171614] outline-none transition focus:border-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-100"
+                >
+                  <option value="all">All Roles</option>
+                  {roleOptions.map((r) => (
+                    <option key={r} value={r}>
+                      {ROLE_META[r].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {activeChips.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#efe9de] pt-3 dark:border-stone-800">
+                {activeChips.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={chip.onRemove}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#dfd8ca] bg-[#f6f2ea] px-2.5 py-1 text-[11px] font-bold text-[#171614] transition hover:border-[#d9480f] hover:text-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-200"
+                  >
+                    <span>{chip.label}</span>
+                    <X className="h-3 w-3 opacity-60" />
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="ml-1 text-[11px] font-extrabold text-[#d9480f] hover:underline"
+                >
+                  Clear All
+                </button>
+              </div>
             )}
-            Showing <strong className="text-[#171614] dark:text-white">{total}</strong>{" "}
-            {total === 1 ? "report card" : "report cards"}
+          </div>
+
+          {/* 3. One-Click Sort Tabs + Live Result Count */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-[#dfd8ca] bg-white p-1 dark:border-[#2d2e29] dark:bg-[#1a1b18]">
+              {SORT_TABS.map((tab) => {
+                const active = sort === tab.value;
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.value}
+                    type="button"
+                    onClick={() => applyFilter({ sort: tab.value, page: 1 })}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                      active
+                        ? "bg-[#171614] text-white dark:bg-[#d9480f]"
+                        : "text-stone-600 hover:bg-[#f6f2ea] hover:text-[#171614] dark:text-stone-300 dark:hover:bg-[#111210]"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+              {resolvedPin && (
+                <span className="mr-2 inline-flex items-center rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-800 dark:bg-teal-500/15 dark:text-teal-300">
+                  PIN {resolvedPin.pin} → {resolvedPin.district}, {resolvedPin.state}
+                </span>
+              )}
+              Showing <strong className="text-[#171614] dark:text-white">{total}</strong>{" "}
+              {total === 1 ? "report card" : "report cards"}
+            </div>
           </div>
         </section>
 
