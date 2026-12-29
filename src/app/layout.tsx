@@ -16,6 +16,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL || "https://kursimeter.vercel.app"
   ),
+  verification: {
+    google: "fpR9ivpwXccJYdFnoplZmKf5ebnM1RxMgGqokGHDC8Y",
+  },
   openGraph: {
     title: "KursiMeter — Every Chair Has a Report Card",
     description:
