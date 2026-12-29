@@ -36,15 +36,17 @@ export function Footer() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-3.5 text-[11px] leading-relaxed text-orange-950 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-200">
-            <strong>Demo Notice:</strong> Current Phase 1 profiles and ratings are{" "}
-            <strong>fictional sample entries</strong> for testing. Citizen scores reflect
-            subjective experiences — not official evaluations or legal findings.
+          <div className="rounded-xl border border-stone-200 bg-[#faf8f4] p-3.5 text-[11px] leading-relaxed text-stone-700 dark:border-stone-700 dark:bg-[#1a1b18] dark:text-stone-300">
+            <strong>Disclaimer:</strong> Citizen ratings reflect subjective service
+            experiences, not official evaluations, legal findings, or election endorsements.
+            Declared pending court cases are informational only and never scored.
           </div>
         </div>
         <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-stone-100 pt-5 text-[11px] text-stone-400 sm:flex-row sm:items-center dark:border-stone-800">
           <span>© {new Date().getFullYear()} {APP_NAME} · Non-partisan civic project</span>
-          <span>No raw IP stored · Salted voter deduplication · Cloudflare Turnstile ready</span>
+          <span>
+            Sources: Digital Sansad · ECI/MyNeta · Wikidata (CC0) · RankYourPolitician seed (MIT)
+          </span>
         </div>
       </div>
     </footer>

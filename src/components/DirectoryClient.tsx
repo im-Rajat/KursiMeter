@@ -94,9 +94,11 @@ export function DirectoryClient({
     (searchParams.get("sort") as SortOption) || "trending"
   );
 
-  // Featured interactive hero meter preview
+  // Featured interactive hero meter preview (falls back to top Official Record MPs when launch votes are 0!)
   const featuredPool = useMemo(() => {
-    return initialItems.filter((p) => p.stats.ratingCount >= 5).slice(0, 5);
+    const rated = initialItems.filter((p) => p.stats.ratingCount >= 5);
+    if (rated.length > 0) return rated.slice(0, 5);
+    return initialItems.slice(0, 5);
   }, [initialItems]);
   const [featuredIdx, setFeaturedIdx] = useState(0);
   const featured = featuredPool[featuredIdx] ?? initialItems[0];
@@ -315,13 +317,13 @@ export function DirectoryClient({
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#e4ddd1] pt-4 text-xs font-semibold text-stone-600 dark:border-stone-800 dark:text-stone-400">
               <span>
                 <strong className="text-sm font-extrabold text-[#171614] dark:text-white">
-                  {stats.totalProfiles}
+                  {stats.totalProfiles.toLocaleString("en-IN")}
                 </strong>{" "}
-                Demo Chairs
+                Chairs
               </span>
               <span>
                 <strong className="text-sm font-extrabold text-[#171614] dark:text-white">
-                  {stats.totalRatings}
+                  {stats.totalRatings.toLocaleString("en-IN")}
                 </strong>{" "}
                 Citizen Votes
               </span>

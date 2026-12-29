@@ -222,20 +222,42 @@ async function fetchSupabaseSnapshot(force = false): Promise<{
     return { profiles: sbCache.profiles, publishedRatings: sbCache.publishedRatings };
   }
 
-  // Paginate cleanly so 7,800+ profiles load without hitting Supabase 1,000-row cap
-  const allProfiles: ProfileRecord[] = [];
+  // Paginate profiles and tenures separately in 1,000-row chunks (much faster for 8,000+ rows!)
   const pageSize = 1000;
+  const rawProfiles: DbProfileRow[] = [];
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await sb
       .from("profiles")
-      .select("*, tenures(*)")
+      .select(
+        "id, slug, entity_type, role_category, title, subtitle, party_or_dept, state, state_code, district, constituency, pin_codes, address, official_email, official_portal_url, role_explainer, cohort_group, is_demo, official_record, official_reply"
+      )
       .order("title", { ascending: true })
       .range(offset, offset + pageSize - 1);
     if (error) throw new Error(`Supabase profiles error: ${error.message}`);
     const batch = (data as DbProfileRow[]) ?? [];
-    for (const row of batch) allProfiles.push(mapDbProfile(row));
+    rawProfiles.push(...batch);
     if (batch.length < pageSize) break;
   }
+
+  const tenuresByProfile = new Map<string, DbTenureRow[]>();
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await sb
+      .from("tenures")
+      .select("id, profile_id, holder_name, term_label, start_date, end_date, is_current, source_url")
+      .range(offset, offset + pageSize - 1);
+    if (error) throw new Error(`Supabase tenures error: ${error.message}`);
+    const batch = (data as DbTenureRow[]) ?? [];
+    for (const t of batch) {
+      const list = tenuresByProfile.get(t.profile_id);
+      if (list) list.push(t);
+      else tenuresByProfile.set(t.profile_id, [t]);
+    }
+    if (batch.length < pageSize) break;
+  }
+
+  const allProfiles: ProfileRecord[] = rawProfiles.map((row) =>
+    mapDbProfile({ ...row, tenures: tenuresByProfile.get(row.id) ?? [] })
+  );
 
   const allRatings: CitizenRating[] = [];
   for (let offset = 0; ; offset += pageSize) {
@@ -253,7 +275,7 @@ async function fetchSupabaseSnapshot(force = false): Promise<{
   sbCache = {
     profiles: allProfiles,
     publishedRatings: allRatings,
-    expiresAt: Date.now() + 10_000,
+    expiresAt: Date.now() + 5 * 60_000,
   };
   return { profiles: allProfiles, publishedRatings: allRatings };
 }
@@ -429,7 +451,8 @@ export async function listProfiles(filter: ListProfilesFilter = {}) {
       default:
         return (
           b.stats.trendingScore - a.stats.trendingScore ||
-          b.stats.ratingCount - a.stats.ratingCount
+          b.stats.ratingCount - a.stats.ratingCount ||
+          (b.officialRecord.percentile ?? -1) - (a.officialRecord.percentile ?? -1)
         );
     }
   });

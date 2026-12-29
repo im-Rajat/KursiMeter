@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   Copy,
   GitCompareArrows,
+  Search,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -16,56 +17,80 @@ import type { ProfileSummary } from "@/lib/types";
 import { useApp } from "./AppProvider";
 
 interface CompareClientProps {
-  allProfiles: ProfileSummary[];
+  initialProfiles: ProfileSummary[];
+  initialSlugParam?: string;
 }
 
-const PRESETS = [
-  {
-    label: "Noida Chair Trio (MLA vs DM vs GST)",
-    slugs: [
-      "demo-mla-noida-vidhan-sabha",
-      "office-dm-gautam-buddha-nagar",
-      "office-gst-ward-gautam-buddha-nagar",
-    ],
-  },
-  {
-    label: "Varanasi (MP vs DM vs Police)",
-    slugs: [
-      "demo-mp-varanasi-lok-sabha",
-      "office-dm-varanasi",
-      "office-police-commissioner-varanasi",
-    ],
-  },
-  {
-    label: "Compare GST Offices (Noida vs Bengaluru)",
-    slugs: [
-      "office-gst-ward-gautam-buddha-nagar",
-      "office-gst-bengaluru-urban",
-    ],
-  },
-];
-
-export function CompareClient({ allProfiles }: CompareClientProps) {
+export function CompareClient({ initialProfiles }: CompareClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { compareList, removeCompare, clearCompare, showToast } = useApp();
 
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>([]);
+  const [loadedProfiles, setLoadedProfiles] = useState<Record<string, ProfileSummary>>(() => {
+    const map: Record<string, ProfileSummary> = {};
+    for (const p of initialProfiles) map[p.slug] = p;
+    return map;
+  });
 
+  const [searchText, setSearchText] = useState("");
+  const [searchResults, setSearchResults] = useState<ProfileSummary[]>([]);
+  const [searching, setSearching] = useState(false);
+
+  // Sync URL slugs or floating Compare tray
   useEffect(() => {
     const paramSlugs = searchParams.get("slugs");
-    if (paramSlugs) {
-      const list = paramSlugs
-        .split(",")
-        .map((s) => s.trim())
-        .filter((s) => allProfiles.some((p) => p.slug === s))
-        .slice(0, 3);
-      setSelectedSlugs(list);
-    } else if (compareList.length > 0) {
-      setSelectedSlugs(compareList.map((c) => c.slug).slice(0, 3));
+    const target = paramSlugs
+      ? paramSlugs
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .slice(0, 3)
+      : compareList.map((c) => c.slug).slice(0, 3);
+    setSelectedSlugs(target);
+
+    // Hydrate any slugs not in initialProfiles via /api/profiles/[slug]
+    const missing = target.filter((s) => !loadedProfiles[s]);
+    if (missing.length > 0) {
+      Promise.all(
+        missing.map(async (s) => {
+          const res = await fetch(`/api/profiles/${encodeURIComponent(s)}`);
+          return res.ok ? ((await res.json()) as ProfileSummary) : null;
+        })
+      ).then((fetched) => {
+        setLoadedProfiles((prev) => {
+          const next = { ...prev };
+          for (const item of fetched) {
+            if (item) next[item.slug] = item;
+          }
+          return next;
+        });
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
+
+  // Live search across ALL 8,000+ profiles
+  useEffect(() => {
+    const q = searchText.trim();
+    if (q.length < 2) {
+      setSearchResults([]);
+      return;
+    }
+    const timer = window.setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await fetch(`/api/profiles?q=${encodeURIComponent(q)}&limit=8`);
+        if (res.ok) {
+          const data = await res.json();
+          setSearchResults(data.items ?? []);
+        }
+      } finally {
+        setSearching(false);
+      }
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [searchText]);
 
   function applySlugs(slugs: string[]) {
     const clean = slugs.slice(0, 3);
@@ -78,13 +103,16 @@ export function CompareClient({ allProfiles }: CompareClientProps) {
     );
   }
 
-  function addSlug(slug: string) {
-    if (!slug || selectedSlugs.includes(slug)) return;
+  function addProfile(profile: ProfileSummary) {
+    if (selectedSlugs.includes(profile.slug)) return;
     if (selectedSlugs.length >= 3) {
       showToast("You can compare up to 3 profiles at once.");
       return;
     }
-    applySlugs([...selectedSlugs, slug]);
+    setLoadedProfiles((prev) => ({ ...prev, [profile.slug]: profile }));
+    setSearchText("");
+    setSearchResults([]);
+    applySlugs([...selectedSlugs, profile.slug]);
   }
 
   function removeSlug(slug: string) {
@@ -93,7 +121,7 @@ export function CompareClient({ allProfiles }: CompareClientProps) {
   }
 
   const compared = selectedSlugs
-    .map((s) => allProfiles.find((p) => p.slug === s))
+    .map((s) => loadedProfiles[s])
     .filter((p): p is ProfileSummary => Boolean(p));
 
   const gridColsClass =
@@ -107,15 +135,15 @@ export function CompareClient({ allProfiles }: CompareClientProps) {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-3 py-1 text-xs font-bold text-[#c2410c] dark:bg-orange-500/20 dark:text-orange-300">
             <GitCompareArrows className="h-3.5 w-3.5" />
             Side-by-Side Comparison
           </div>
-          <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+          <h1 className="mt-2.5 font-display text-3xl font-bold tracking-tight text-[#171614] dark:text-white">
             Compare Chairs &amp; Offices
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Compare up to 3 MPs, MLAs, or public offices responsively — no horizontal clipping.
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+            Search across all MPs, MLAs, and District Offices to compare up to 3 side-by-side.
           </p>
         </div>
 
@@ -132,7 +160,7 @@ export function CompareClient({ allProfiles }: CompareClientProps) {
                     showToast("Copy failed — copy the address bar URL.");
                   }
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#dcd4c6] bg-white px-3.5 py-2 text-xs font-bold text-[#171614] hover:bg-stone-50 dark:border-stone-700 dark:bg-[#1a1b18] dark:text-stone-200"
               >
                 <Copy className="h-3.5 w-3.5" />
                 Copy Share Link
@@ -143,7 +171,7 @@ export function CompareClient({ allProfiles }: CompareClientProps) {
                   clearCompare();
                   applySlugs([]);
                 }}
-                className="rounded-full border border-rose-200 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:hover:bg-rose-500/10"
+                className="rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:border-rose-500/30"
               >
                 Clear All
               </button>
@@ -152,52 +180,54 @@ export function CompareClient({ allProfiles }: CompareClientProps) {
         </div>
       </div>
 
-      {/* Picker + Presets */}
-      <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#111a2b]">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <select
-            defaultValue=""
-            onChange={(e) => {
-              addSlug(e.target.value);
-              e.target.value = "";
-            }}
-            className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium outline-none focus:border-amber-500 dark:border-slate-700 dark:bg-slate-900"
-          >
-            <option value="">+ Add an MP, MLA, or Public Office ({selectedSlugs.length}/3)...</option>
-            {allProfiles
-              .filter((p) => !selectedSlugs.includes(p.slug))
-              .map((p) => (
-                <option key={p.slug} value={p.slug}>
-                  [{ROLE_META[p.roleCategory].shortLabel}] {p.title} ({p.district})
-                </option>
-              ))}
-          </select>
+      {/* Live Search Picker across 8,000+ profiles */}
+      <div className="relative mt-6 rounded-2xl border border-[#e6dfd3] bg-white p-4 shadow-xs dark:border-[#2d2e29] dark:bg-[#1a1b18]">
+        <div className="flex items-center gap-2 rounded-xl border border-[#e0d8cb] bg-[#faf8f4] px-3 py-2 dark:border-stone-700 dark:bg-[#111210]">
+          <Search className="h-4 w-4 text-stone-400" />
+          <input
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            placeholder={`Search any MP, MLA, DM, GST, Police, or city to add (${selectedSlugs.length}/3)...`}
+            className="flex-1 bg-transparent text-sm text-[#171614] outline-none placeholder:text-stone-400 dark:text-white"
+          />
+          {searching && <span className="text-xs text-stone-400">Searching...</span>}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-semibold text-slate-400">Quick presets:</span>
-          {PRESETS.map((preset) => (
-            <button
-              key={preset.label}
-              type="button"
-              onClick={() => applySlugs(preset.slugs)}
-              className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-semibold text-slate-700 transition hover:border-amber-400 hover:bg-amber-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
+        {searchResults.length > 0 && (
+          <div className="mt-2 divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white dark:divide-stone-800 dark:border-stone-700 dark:bg-[#141512]">
+            {searchResults.map((p) => (
+              <button
+                key={p.slug}
+                type="button"
+                onClick={() => addProfile(p)}
+                className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs hover:bg-orange-50/70 dark:hover:bg-stone-800"
+              >
+                <div className="min-w-0">
+                  <div className="truncate font-bold text-[#171614] dark:text-white">
+                    {p.title}
+                  </div>
+                  <div className="truncate text-stone-500">
+                    {ROLE_META[p.roleCategory].shortLabel} · {p.district}, {p.state}
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-lg bg-[#171614] px-2.5 py-1 font-bold text-white dark:bg-[#d9480f]">
+                  + Add
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Responsive Comparison Grid */}
+      {/* Responsive Grid */}
       {compared.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-slate-700 dark:bg-[#111a2b]">
-          <GitCompareArrows className="mx-auto h-10 w-10 text-slate-300 dark:text-slate-600" />
-          <p className="mt-3 text-base font-extrabold text-slate-800 dark:text-white">
+        <div className="mt-8 rounded-2xl border border-dashed border-[#d6cec0] bg-white px-6 py-16 text-center dark:border-stone-700 dark:bg-[#1a1b18]">
+          <GitCompareArrows className="mx-auto h-10 w-10 text-stone-300 dark:text-stone-600" />
+          <p className="mt-3 font-display text-lg font-bold text-[#171614] dark:text-white">
             Select up to 3 chairs to compare
           </p>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Pick from the dropdown above, tap a quick preset, or click <strong>+ Compare</strong> on directory cards.
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+            Search above or click <strong>Compare</strong> on any report card in Explore.
           </p>
         </div>
       ) : (
@@ -208,17 +238,17 @@ export function CompareClient({ allProfiles }: CompareClientProps) {
             return (
               <div
                 key={p.slug}
-                className={`flex min-w-0 flex-col rounded-2xl border border-slate-200 border-t-4 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111a2b] ${role.borderClass}`}
+                className="flex min-w-0 flex-col rounded-2xl border border-[#e6dfd3] bg-white p-5 shadow-xs dark:border-[#2d2e29] dark:bg-[#1a1b18]"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${role.badgeClass}`}>
+                  <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${role.badgeClass}`}>
                     {role.shortLabel}
                   </span>
                   <button
                     type="button"
                     aria-label={`Remove ${p.title}`}
                     onClick={() => removeSlug(p.slug)}
-                    className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+                    className="rounded-full p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -226,63 +256,55 @@ export function CompareClient({ allProfiles }: CompareClientProps) {
 
                 <Link
                   href={`/profile/${p.slug}`}
-                  className="mt-2.5 text-base font-extrabold leading-snug text-slate-900 hover:text-amber-600 dark:text-white"
+                  className="mt-2.5 font-display text-lg font-bold leading-snug text-[#171614] hover:text-[#d9480f] dark:text-white"
                 >
                   {p.title}
                 </Link>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
                   {p.partyOrDept} · {p.district}, {p.state}
                 </p>
 
-                {/* Scores */}
                 <div className="mt-4 grid grid-cols-2 gap-2.5">
                   <div className={`rounded-xl border p-3 ${tone.bg} ${tone.border}`}>
-                    <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">
-                      Bayesian Score
+                    <div className="text-[10px] font-bold uppercase text-stone-500">
+                      Meter Score
                     </div>
                     <div className={`mt-1 text-2xl font-extrabold tabular-nums ${tone.text}`}>
                       {p.stats.bayesianScore !== null ? p.stats.bayesianScore.toFixed(1) : "—"}
                     </div>
-                    <div className="text-[10px] text-slate-500">
-                      Raw:{" "}
-                      {p.stats.rawAverage !== null ? p.stats.rawAverage.toFixed(1) : "—"} ·{" "}
+                    <div className="text-[10px] text-stone-500">
                       {p.stats.ratingCount} votes
                     </div>
                   </div>
-
-                  <div className="rounded-xl border border-teal-200 bg-teal-50/70 p-3 dark:border-teal-500/30 dark:bg-teal-500/10">
-                    <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-teal-700 dark:text-teal-300">
+                  <div className="rounded-xl border border-teal-200 bg-teal-50/80 p-3 dark:border-teal-500/30 dark:bg-teal-950/30">
+                    <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-teal-800 dark:text-teal-300">
                       <ShieldCheck className="h-3 w-3" /> Record
                     </div>
-                    <div className="mt-1 text-lg font-extrabold text-teal-900 dark:text-teal-100">
+                    <div className="mt-1 text-lg font-extrabold text-teal-950 dark:text-teal-100">
                       {p.officialRecord.percentile !== null
                         ? `Top ${Math.max(1, 100 - p.officialRecord.percentile)}%`
                         : "Info Only"}
                     </div>
-                    <div className="text-[10px] text-teal-700/80 dark:text-teal-300/80">
+                    <div className="text-[10px] text-teal-700/80">
                       {p.stats.confidence} conf.
                     </div>
                   </div>
                 </div>
 
-                {/* Sub-Criteria */}
-                <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                  <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                    Sub-Criteria
-                  </div>
+                <div className="mt-4 space-y-2 border-t border-stone-100 pt-3 dark:border-stone-800">
                   {p.stats.criteriaAverages.map((c) => (
                     <div key={c.key} className="text-xs">
                       <div className="flex justify-between gap-2">
-                        <span className="truncate text-slate-600 dark:text-slate-300">
+                        <span className="truncate text-stone-600 dark:text-stone-300">
                           {c.label}
                         </span>
-                        <span className="shrink-0 font-bold tabular-nums text-slate-800 dark:text-white">
-                          {c.average !== null ? `${c.average.toFixed(1)}` : "—"}
+                        <span className="shrink-0 font-bold tabular-nums text-[#171614] dark:text-white">
+                          {c.average !== null ? c.average.toFixed(1) : "—"}
                         </span>
                       </div>
-                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-100 dark:bg-stone-800">
                         <div
-                          className="h-full rounded-full bg-amber-400"
+                          className="h-full rounded-full bg-[#d9480f]"
                           style={{
                             width: c.average !== null ? `${(c.average / 5) * 100}%` : "0%",
                           }}
@@ -292,36 +314,11 @@ export function CompareClient({ allProfiles }: CompareClientProps) {
                   ))}
                 </div>
 
-                {/* Top Tags */}
-                <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
-                  <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                    Top Tags
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {p.stats.topTags.length === 0 ? (
-                      <span className="text-[11px] italic text-slate-400">None yet</span>
-                    ) : (
-                      p.stats.topTags.slice(0, 3).map((t) => (
-                        <span
-                          key={t.label}
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                            t.sentiment === "positive"
-                              ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
-                              : "bg-rose-50 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300"
-                          }`}
-                        >
-                          {t.label} ({t.count})
-                        </span>
-                      ))
-                    )}
-                  </div>
-                </div>
-
                 <Link
                   href={`/profile/${p.slug}`}
-                  className="mt-auto inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800"
+                  className="mt-auto inline-flex items-center justify-center gap-1 rounded-xl bg-[#171614] py-2 text-xs font-bold text-white hover:bg-[#d9480f] dark:bg-[#f5f3ee] dark:text-[#171614]"
                 >
-                  Open Full Profile &amp; Rate
+                  Open Report Card
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
