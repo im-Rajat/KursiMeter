@@ -339,6 +339,28 @@ async function getMetaFast(): Promise<CachedFacetsMeta | null> {
   return metaCache;
 }
 
+function toCompactCardSummary(summary: ProfileSummary): ProfileSummary {
+  return {
+    ...summary,
+    roleExplainer: "",
+    officialReply: null,
+    officialRecord: {
+      percentile: summary.officialRecord.percentile,
+      cohortLabel: summary.officialRecord.cohortLabel,
+      metricsUsedCount: summary.officialRecord.metricsUsedCount,
+      summaryNote: "",
+      fields: [],
+      declaredCasesCount: summary.officialRecord.declaredCasesCount,
+    },
+    stats: {
+      ...summary.stats,
+      topTags: summary.stats.topTags.slice(0, 3),
+      histogram: [],
+      criteriaAverages: [],
+    },
+  };
+}
+
 function toProfileSummary(
   profile: ProfileRecord,
   allPublished: CitizenRating[],
@@ -492,10 +514,12 @@ export async function listProfiles(filter: ListProfilesFilter = {}) {
       }
 
       const items = pageRows.map((row) =>
-        toProfileSummary(
-          mapDbProfile({ ...row, tenures: tenuresMap.get(row.id) ?? [] }),
-          filteredRatings,
-          globalMean
+        toCompactCardSummary(
+          toProfileSummary(
+            mapDbProfile({ ...row, tenures: tenuresMap.get(row.id) ?? [] }),
+            filteredRatings,
+            globalMean
+          )
         )
       );
 

@@ -26,7 +26,9 @@
 | **Database** | **Supabase Free Tier (PostgreSQL, Mumbai `ap-south-1`)** | 500 MB free Postgres DB. All 8,463 profiles take only ~2–5 MB (~1% of the free limit), leaving room for **500,000+ citizen ratings**. Uses Supabase's new `sb_publishable_...` / `sb_secret_...` API keys + Row Level Security (RLS). |
 | **Bot & Spam Defense** | **Cloudflare Turnstile (Free) + Salted SHA-256 Hash + Rate Limit** | Blocks bots without annoying image puzzles. Stores only a one-way salted hash of an anonymous HttpOnly cookie + coarsened IP prefix — **never stores raw IP addresses**. |
 | **Validation & Icons** | **Zod + Lucide React** | Zod strictly validates every API request (`0.0–5.0` in `0.5` steps, max 3 tags, max 300-char review, valid URLs). Lucide provides crisp, lightweight SVG icons. |
-| **Hosting & Redirect** | **Vercel Hobby (Free) + GitHub Pages Redirect** | Auto-deploys Next.js on every `git push` to `main`. `.github/workflows/pages-redirect.yml` publishes only `./redirect` to `im-rajat.github.io/KursiMeter/`. |
+| **Hosting & Redirect** | **Vercel Hobby (`bom1` Mumbai) + GitHub Pages Redirect** | Auto-deploys Next.js on every `git push` to `main`. Pinned to **`bom1` (Mumbai)** next to Supabase `ap-south-1` for ultra-low latency. `.github/workflows/pages-redirect.yml` publishes only `./redirect` to `im-rajat.github.io/KursiMeter/`. |
+| **Live PIN & News Enrichment** | **India Post API + Google News RSS + Lazy Extra API** | Free `api.postalpincode.in` resolves all **19,000+ Indian PIN codes**. Live **Google News India RSS** surfaces *In the News* chairs & per-neta headlines. On-demand `/api/profiles/[slug]/extra` serves portraits, Minister portfolios, career/terms, CAG audit PDFs, and case-by-case court cases with **0 extra Supabase storage**. |
+| **SEO Engine** | **`/state/[code]` + `sitemap.ts` + `robots.ts`** | Dedicated SSR state landing pages + auto-generated XML sitemap indexing all **8,463 profiles** & states for Google Search. |
 | **Share Cards** | **HTML5 Canvas (`ShareCardModal`) + `next/og` (`opengraph-image.tsx`)** | Zero-cost PNG report card downloads for WhatsApp/X + auto-generated preview cards when pasting any profile link. |
 
 > **Why we didn't use static HTML/GitHub Pages alone:** GitHub Pages works great for personal single-user tools (like an expense tracker), but a **public civic platform** needs Google SEO per profile, server-verified Turnstile checks, secret API keys kept off the browser, and dynamic social share cards. Next.js + Vercel + Supabase gives all of that for **₹0**.
@@ -97,7 +99,7 @@ Imported into Supabase PostgreSQL via [`scripts/import-india.mjs`](./scripts/imp
 
 **Open-Source Data Attribution:**  
 Politician seed records were adapted from the MIT-licensed [`ForPublicOrg/rankyourpolitician`](https://github.com/ForPublicOrg/rankyourpolitician) dataset (citing Election Commission of India / MyNeta affidavits, Digital Sansad, PRS Legislative Research, and Wikidata CC0), and the district list was supplemented with [`sab99r/Indian-States-And-Districts`](https://github.com/sab99r/Indian-States-And-Districts). Individual data sources retain their respective licenses and terms.  
-*(PIN code lookup currently covers major metro & pilot cities via `KNOWN_DISTRICT_PINS` in `import-india.mjs`; full All-India India Post PIN CSV import is planned for Phase 3.)*
+*(PIN code lookup uses India Post's free `api.postalpincode.in` API to resolve all 19,000+ Indian 6-digit PIN codes to District + State automatically, cached in memory.)*
 
 ---
 

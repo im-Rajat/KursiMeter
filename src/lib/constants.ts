@@ -237,12 +237,12 @@ export const TAGS_BY_ROLE: Record<RoleCategory, TagDef[]> = {
 };
 
 export const QUICK_TRY_PINS = [
-  { pin: "221001", city: "Varanasi" },
-  { pin: "226001", city: "Lucknow" },
-  { pin: "201301", city: "Noida" },
-  { pin: "121001", city: "Faridabad" },
-  { pin: "400001", city: "Mumbai" },
-  { pin: "560001", city: "Bengaluru" },
+  { pin: "110001", city: "New Delhi" },
+  { pin: "302001", city: "Jaipur" },
+  { pin: "500001", city: "Hyderabad" },
+  { pin: "411001", city: "Pune" },
+  { pin: "700001", city: "Kolkata" },
+  { pin: "600001", city: "Chennai" },
 ];
 
 export const RATING_STEPS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];

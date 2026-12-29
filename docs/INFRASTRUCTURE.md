@@ -26,7 +26,7 @@ A plain-English guide to **Vercel**, **Supabase**, **Cloudflare Turnstile**, and
 ### What We Did in Vercel
 1. Imported GitHub repo **`im-Rajat/KursiMeter`** (`main` branch).
 2. Set **Project Name** to **`kursimeter`** → free live URL **`https://kursimeter.vercel.app`**.
-3. Left **Root Directory** = `./` and **Framework Preset** = `Next.js`.
+3. Left **Root Directory** = `./`, **Framework Preset** = `Next.js`, and pinned serverless region to **`bom1` (Mumbai)** via [`vercel.json`](../vercel.json) so API calls sit right next to Supabase `ap-south-1`.
 4. Added **8 Environment Variables** under **Settings → Environment Variables** *(imported from `.env`)*:
    - `NEXT_PUBLIC_SITE_URL` = `https://kursimeter.vercel.app`
    - `NEXT_PUBLIC_SUPABASE_URL`

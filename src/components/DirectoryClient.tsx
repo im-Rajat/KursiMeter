@@ -341,25 +341,51 @@ export function DirectoryClient({
               </button>
             </form>
 
-            {/* Inline Quick PINs */}
-            <div className="mt-3.5 flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="font-semibold text-stone-400">Quick PIN:</span>
-              {QUICK_TRY_PINS.slice(0, 5).map((p) => (
+            {/* Subtle editorial quick-jump links (distinct from pill strips) */}
+            <div className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+              <span className="font-semibold text-stone-400">Jump to:</span>
+              {QUICK_TRY_PINS.slice(0, 4).map((p) => (
                 <button
                   key={p.pin}
                   type="button"
                   onClick={() => {
-                    setSearchInput(p.pin);
-                    applyFilter({ q: p.pin, page: 1 });
+                    setSearchInput(p.city);
+                    applyFilter({ q: p.city, page: 1 });
                     document
                       .getElementById("directory-list")
                       ?.scrollIntoView({ behavior: "smooth" });
                   }}
-                  className="rounded-lg border border-[#dfd8ca] bg-white/80 px-2.5 py-1 font-medium text-stone-700 transition hover:border-[#d9480f] hover:text-[#d9480f] dark:border-stone-700 dark:bg-[#1a1b18] dark:text-stone-300"
+                  className="font-semibold text-stone-600 underline decoration-[#d6cec0] underline-offset-4 transition hover:text-[#d9480f] hover:decoration-[#d9480f] dark:text-stone-300 dark:decoration-stone-700"
                 >
-                  {p.pin} {p.city}
+                  {p.city}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput("GST");
+                  applyFilter({ q: "", role: "GST", page: 1 });
+                  document
+                    .getElementById("directory-list")
+                    ?.scrollIntoView({ behavior: "smooth" });
+                }}
+                className="font-semibold text-[#0f766e] underline decoration-teal-300 underline-offset-4 transition hover:decoration-[#0f766e] dark:text-teal-400"
+              >
+                GST Offices
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput("DM");
+                  applyFilter({ q: "", role: "DM", page: 1 });
+                  document
+                    .getElementById("directory-list")
+                    ?.scrollIntoView({ behavior: "smooth" });
+                }}
+                className="font-semibold text-[#0f766e] underline decoration-teal-300 underline-offset-4 transition hover:decoration-[#0f766e] dark:text-teal-400"
+              >
+                DM Offices
+              </button>
             </div>
 
             {/* Compact Single-Line Ticker Stats + Triage Shortcut */}
@@ -757,6 +783,31 @@ export function DirectoryClient({
           </div>
         </section>
 
+        {/* Grouped PIN Dashboard when user searches a 6-digit PIN */}
+        {resolvedPin && items.length > 0 && (
+          <section className="mt-5 rounded-2xl border-2 border-[#0f766e]/30 bg-teal-50/70 p-4 dark:border-teal-500/30 dark:bg-teal-950/20">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#0f766e] dark:text-teal-300">
+                  Your Local Chairs · PIN {resolvedPin.pin}
+                  {resolvedPin.area ? ` (${resolvedPin.area})` : ""}
+                </div>
+                <h3 className="font-display text-lg font-bold text-[#171614] dark:text-white">
+                  {resolvedPin.district}, {resolvedPin.state}
+                </h3>
+              </div>
+              <div className="flex flex-wrap gap-2 text-[11px] font-bold">
+                <span className="rounded-full bg-white px-2.5 py-1 text-[#c2410c] ring-1 ring-orange-200 dark:bg-[#1a1b18] dark:text-orange-300 dark:ring-orange-700">
+                  {items.filter((x) => x.entityType === "elected").length} Elected on page
+                </span>
+                <span className="rounded-full bg-white px-2.5 py-1 text-[#0f766e] ring-1 ring-teal-200 dark:bg-[#1a1b18] dark:text-teal-300 dark:ring-teal-700">
+                  {items.filter((x) => x.entityType === "office").length} Public Offices on page
+                </span>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Spacious 2-Column Horizontal Report Cards Grid */}
         <section
           className={`mt-5 grid gap-4 lg:grid-cols-2 transition-opacity ${
@@ -808,6 +859,51 @@ export function DirectoryClient({
             </button>
           </div>
         )}
+
+        {/* Browse by State SEO Links */}
+        <section className="mt-10 rounded-2xl border border-[#e6dfd3] bg-white p-5 dark:border-[#2d2e29] dark:bg-[#1a1b18]">
+          <h3 className="font-display text-lg font-bold text-[#171614] dark:text-white">
+            Explore by State &amp; UT
+          </h3>
+          <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
+            Jump straight to dedicated state report cards for MPs, MLAs &amp; district offices.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-semibold">
+            {[
+              ["dl", "Delhi"],
+              ["up", "Uttar Pradesh"],
+              ["mh", "Maharashtra"],
+              ["ka", "Karnataka"],
+              ["hr", "Haryana"],
+              ["tn", "Tamil Nadu"],
+              ["rj", "Rajasthan"],
+              ["gj", "Gujarat"],
+              ["wb", "West Bengal"],
+              ["br", "Bihar"],
+              ["mp", "Madhya Pradesh"],
+              ["kl", "Kerala"],
+              ["tg", "Telangana"],
+              ["ap", "Andhra Pradesh"],
+              ["pb", "Punjab"],
+              ["od", "Odisha"],
+              ["as", "Assam"],
+              ["jh", "Jharkhand"],
+              ["cg", "Chhattisgarh"],
+              ["uk", "Uttarakhand"],
+              ["hp", "Himachal Pradesh"],
+              ["jk", "Jammu & Kashmir"],
+              ["ga", "Goa"],
+            ].map(([code, name]) => (
+              <Link
+                key={code}
+                href={`/state/${code}`}
+                className="rounded-lg border border-[#e6dfd3] bg-[#faf8f4] px-2.5 py-1 text-stone-700 transition hover:border-[#d9480f] hover:text-[#d9480f] dark:border-stone-700 dark:bg-[#141512] dark:text-stone-300"
+              >
+                {name}
+              </Link>
+            ))}
+          </div>
+        </section>
 
         {/* Helpful Action Banners */}
         <section className="mt-12 grid gap-4 md:grid-cols-2">
