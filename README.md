@@ -1,133 +1,187 @@
 # KursiMeter
 
-> **Public Report Card for Every Chair — MP, MLA, DM, GST, Police & Municipal.**
+> **Every chair has a report card.**  
+> A non-partisan civic transparency platform where Indian citizens can rate **both elected representatives** (MP, MLA, MLC, Corporator) **and permanent public offices** (DM/Collector, GST Office, Police/SP, Municipal Corporation) on a strict **0.0–5.0 meter** — kept strictly separate from verified public records — hosted for **₹0/month**.
 
-A non-partisan Indian civic rating platform combining **separate Official Records (teal)** with **0.0–5.0 Citizen Ratings (amber)** — built for **₹0** on **Next.js (App Router) + TypeScript + Tailwind CSS + Supabase Free Tier + Vercel Hobby**.
-
-Full architecture & competitive audit: [docs/PLAN.md](./docs/PLAN.md)
-
----
-
-## What Makes KursiMeter Better
-- **Dual Un-Merged Score Axes** — Official Record (source-cited facts) vs. Citizen Rating (opinion), never blended.
-- **Covers Both Elected & Public Offices** — MP, MLA, Corporator, DM/Collector, GST Office, Police/SP, Municipal Corporation.
-- **Tenure & Transfer Tracking** — Permanent offices keep history even when officers get transferred.
-- **Strict 0.0–5.0 Scale (0.5 steps)** — `0.0` explicitly valid, with 11 tappable chips.
-- **Zero Default-Bias Sub-Criteria** — Optional criteria stay unset until a voter explicitly scores them.
-- **Fair Ranking Guardrails** — Bayesian weighted average + `5+` vote threshold + Ministers separated from backbenchers.
-- **Anti-Spam & Safety** — Salted anonymous voter hash (never raw IP), English/Hinglish PII & profanity filter, 3+ flags auto-hide, Cloudflare Turnstile hook ready.
-- **Shareable Report Cards** — One-click PNG card download (WhatsApp/X) + dynamic Next.js Open Graph preview images.
-- **Civic Triage Wizard (`/who`)** — *"Facing a problem? Find who's actually responsible."* with escalation ladders.
-- **Responsive Compare (`/compare`)** — Side-by-side up to 3 chairs with shareable `?slugs=` URLs & floating bottom tray.
-- **Light & Dark Mode** — Full theme toggle persisted locally.
+**Live App:** [https://kursimeter.vercel.app](https://kursimeter.vercel.app)  
+**Redirect Link:** `https://im-rajat.github.io/KursiMeter/` *(deployed from `./redirect` via GitHub Actions)*  
+**Current Dataset:** **8,463 real, source-cited profiles** across **792 districts** (`540` Lok Sabha MPs · `242` Rajya Sabha MPs · `4,099` MLAs · `414` MLCs · `3,168` District Offices)
 
 ---
 
-## Quick Start (Local Phase 1 Demo)
+**Docs:** [Architecture & Plan](./docs/PLAN.md) · **Vercel / Supabase / Cloudflare guide:** [docs/INFRASTRUCTURE.md](./docs/INFRASTRUCTURE.md)
 
-```bash
+## How to Explain KursiMeter in 60 Seconds
+
+> *"I built **KursiMeter** so anyone in India can check and rate the public office they actually deal with — whether that's their MP, MLA, DM, GST office, Police, or Municipal Corporation. It runs completely free (₹0/month) using Next.js, TypeScript, Tailwind CSS, Supabase Postgres, Cloudflare Turnstile, and Vercel. Unlike other rating sites, it keeps **official facts** (Digital Sansad attendance, questions, debates, and Election Commission affidavits) completely separate from **citizen opinion scores (0.0–5.0)**, tracks **officer tenures** so transfers never erase history, prevents bots and vote manipulation with **Turnstile + salted hashes + Bayesian math**, and lets people download clean report cards to share on WhatsApp or X."*
+
+---
+
+## Tech Stack & Why Each Choice Was Made
+
+| Layer | Technology | Why We Chose It (₹0 Cost) |
+| :--- | :--- | :--- |
+| **Frontend + Backend** | **Next.js 15 (App Router) + TypeScript** | One repo for UI, server-rendered SEO pages (so Google ranks searches like *"GST office Noida rating"*), dynamic Open Graph preview images, and secure backend API routes. |
+| **Styling & Design** | **Tailwind CSS v4 + Custom Editorial CSS** | Warm paper (`#F6F2EA`), ink (`#171614`), civic vermilion (`#D9480F`), and forest-teal (`#0F766E`) — distinctive from generic blue/dark SaaS templates, with full Light & Dark mode. Zero external font downloads needed. |
+| **Database** | **Supabase Free Tier (PostgreSQL, Mumbai `ap-south-1`)** | 500 MB free Postgres DB. All 8,463 profiles take only ~2–5 MB (~1% of the free limit), leaving room for **500,000+ citizen ratings**. Uses Supabase's new `sb_publishable_...` / `sb_secret_...` API keys + Row Level Security (RLS). |
+| **Bot & Spam Defense** | **Cloudflare Turnstile (Free) + Salted SHA-256 Hash + Rate Limit** | Blocks bots without annoying image puzzles. Stores only a one-way salted hash of an anonymous HttpOnly cookie + coarsened IP prefix — **never stores raw IP addresses**. |
+| **Validation & Icons** | **Zod + Lucide React** | Zod strictly validates every API request (`0.0–5.0` in `0.5` steps, max 3 tags, max 300-char review, valid URLs). Lucide provides crisp, lightweight SVG icons. |
+| **Hosting & Redirect** | **Vercel Hobby (Free) + GitHub Pages Redirect** | Auto-deploys Next.js on every `git push` to `main`. `.github/workflows/pages-redirect.yml` publishes only `./redirect` to `im-rajat.github.io/KursiMeter/`. |
+| **Share Cards** | **HTML5 Canvas (`ShareCardModal`) + `next/og` (`opengraph-image.tsx`)** | Zero-cost PNG report card downloads for WhatsApp/X + auto-generated preview cards when pasting any profile link. |
+
+> **Why we didn't use static HTML/GitHub Pages alone:** GitHub Pages works great for personal single-user tools (like an expense tracker), but a **public civic platform** needs Google SEO per profile, server-verified Turnstile checks, secret API keys kept off the browser, and dynamic social share cards. Next.js + Vercel + Supabase gives all of that for **₹0**.
+
+---
+
+## How the Whole System Works
+
+```mermaid
+flowchart TD
+    U["Citizen (Mobile / Desktop)"] --> T["Cloudflare Turnstile (Free Bot Check)"]
+    T --> APP["Next.js 15 App Router (Vercel Hobby)"]
+    APP --> UI["Pages: Explore, Profile, Compare, Who Fixes It, Methodology, Moderate"]
+    APP --> API["API Routes (/api/profiles, /api/ratings, /api/ratings/:id/helpful, /api/reports, /api/submissions, /api/search-index, /api/admin/moderation)"]
+    API --> SAFE["Zod Validation + Rate Limit + English/Hinglish PII & Profanity Filter"]
+    SAFE --> DB["Supabase PostgreSQL (Mumbai · RLS Enabled)"]
+    APP --> OG["Dynamic Open Graph PNG (/profile/[slug]/opengraph-image)"]
+```
+
+### Data Architecture (Separating Offices From People)
+- **`profiles`** — Elected reps (`MP`, `MLA`, `MLC`, `CORPORATOR`) and permanent institutional offices (`DM`, `GST`, `POLICE`, `MUNICIPAL`), plus `official_record` JSON (source-cited facts) and optional `official_reply`.
+- **`tenures`** — Links every profile to specific terms or officer tenures (`2024–2029`, `Aug 2025 – Present`, `Permanent Office`) so bureaucrat transfers never wipe an office's past history.
+- **`ratings`** — `0.0–5.0` score (`0.5` steps), optional touched-only `criteria_scores` JSON, up to 3 preset tags, 300-char experience note, `voter_hash`. **Unique constraint `(profile_id, voter_hash)`** means 1 active rating per voter per chair (updatable anytime, never duplicates).
+- **`rating_helpful`** — Upvote tracking for helpful citizen feedback (1 per voter).
+- **`reports`** — Independent abuse/spam/doxxing/defamation reports. **3+ independent flags automatically hide a review** pending moderation.
+- **`submission_requests`** — Crowd-submitted *"Add Chair"*, *"Report Transfer"*, or *"Factual Correction"* queue for admin verification.
+
+*(Full PostgreSQL DDL + Row Level Security policies: [sql/schema.sql](./sql/schema.sql))*
+
+---
+
+## Key Features & Design Decisions (How We Beat Existing Sites)
+
+Before building KursiMeter, we analyzed existing Indian civic platforms (**JanRate** and **RankYourPolitician**) and deliberately fixed their biggest flaws:
+
+1. **Dual Un-Merged Score Axes (Fact vs. Opinion)**
+   - **Official Record (Teal):** Digital Sansad attendance, questions, debates, Election Commission/MyNeta Form 26 affidavits, assets, liabilities, education, and declared pending cases — with **source URL + as-of date on every field**. Pending cases are informational only and **never scored**.
+   - **Citizen Meter (Semicircular `0.0–5.0` Dial):** Subjective service feedback — never blended into an opaque single number.
+2. **Fixes the "Minister Skew" Bug**
+   - Union Ministers are exempt from parliamentary attendance & question counts. Scoring them with 1 metric against backbenchers' 3 metrics breaks leaderboards — KursiMeter ranks **Ministers** and **Legislators** in **separate cohorts**.
+3. **Fixes Sub-Criteria Default Bias**
+   - Optional sub-criteria sliders stay **unset until the user actively touches them** (so skipping a criterion never injects a fake `3.0` average).
+4. **Fair Bayesian Ranking + Minimum Vote Threshold**
+   - Formula: `(v / (v + 8)) × R + (8 / (v + 8)) × C`
+   - Profiles need **5+ ratings** to enter ranked sorting — so `1 vote of 5.0` never outranks `40 votes of 4.4`.
+5. **Original Visual Identity (Not a Clone)**
+   - Warm ivory editorial report-card layout with a custom **semicircular SVG `MeterGauge` dial**, split hero with live interactive preview, 3-card **Civic Pulse** spotlight strip, 1-click **Browse by Chair** visual tiles, 2-column horizontal report cards with **Praise vs. Concerns** ratio bars, and full Light/Dark mode.
+6. **Practical Civic Tools**
+   - **`/who` (Who Fixes It?)** — Problem-first wizard covering 8 common issues (roads, garbage, land mutation, certificates, GST refunds, FIR refusal, highways, state schemes) with step-by-step **escalation ladders** and official portals.
+   - **`/compare`** — Responsive side-by-side comparison of **up to 3 chairs** with live search across all **8,463 profiles**, persistent floating bottom tray, and shareable `?slugs=` links.
+   - **Privacy & Legal Safety** — DPDP Act 2023-aligned `/privacy`, IT Rules 2021-aligned `/grievance` Right of Reply, `/guidelines` charter, English/Hinglish PII filter (blocks phone numbers, emails, Aadhaar-like 12-digit numbers), and password-gated `/moderation` console.
+   - **Shareable Report Cards** — Download a crisp 1080×600 PNG card for WhatsApp/X right in the browser + automatic dynamic Open Graph preview images.
+
+---
+
+## Live Data Summary & Attribution
+
+Imported into Supabase PostgreSQL via [`scripts/import-india.mjs`](./scripts/import-india.mjs):
+
+| Category | Count | Source |
+| :--- | :--- | :--- |
+| **Lok Sabha MPs (18th)** | `540` | Digital Sansad, ECI/MyNeta Form 26, Wikidata (CC0) |
+| **Rajya Sabha MPs** | `242` | Digital Sansad, ECI/MyNeta, Wikidata (CC0) |
+| **Sitting MLAs (Vidhan Sabha)** | `4,099` | State Assemblies, ECI/MyNeta, Wikidata (CC0) |
+| **MLCs (Vidhan Parishad)** | `414` | State Councils, ECI/MyNeta, Wikidata (CC0) |
+| **District Public Offices** *(DM, GST, Police, Municipal)* | `3,168` (`792 × 4`) | Indian District Directory + `.nic.in`/`.gov.in` portals |
+| **Total Live Profiles** | **`8,463`** | **All source-cited** |
+
+**Open-Source Data Attribution:**  
+Politician seed records were adapted from the MIT-licensed [`ForPublicOrg/rankyourpolitician`](https://github.com/ForPublicOrg/rankyourpolitician) dataset (citing Election Commission of India / MyNeta affidavits, Digital Sansad, PRS Legislative Research, and Wikidata CC0), and the district list was supplemented with [`sab99r/Indian-States-And-Districts`](https://github.com/sab99r/Indian-States-And-Districts). Individual data sources retain their respective licenses and terms.  
+*(PIN code lookup currently covers major metro & pilot cities via `KNOWN_DISTRICT_PINS` in `import-india.mjs`; full All-India India Post PIN CSV import is planned for Phase 3.)*
+
+---
+
+## Project Structure
+
+```text
+KursiMeter/
+├── src/
+│   ├── app/
+│   │   ├── page.tsx                              # Explore directory (SSR)
+│   │   ├── profile/[slug]/page.tsx               # Dual-axis profile + rating sidebar
+│   │   ├── profile/[slug]/opengraph-image.tsx    # Dynamic OG PNG preview card
+│   │   ├── compare/page.tsx                      # Side-by-side compare (up to 3)
+│   │   ├── who/page.tsx                          # Civic triage wizard & escalation chains
+│   │   ├── guidelines/page.tsx                   # Charter & Bayesian methodology
+│   │   ├── privacy/page.tsx                      # DPDP Act 2023 privacy policy
+│   │   ├── grievance/page.tsx                    # IT Rules 2021 Right of Reply
+│   │   ├── moderation/page.tsx                   # Password-gated moderation console
+│   │   └── api/                                  # Route handlers (profiles, ratings, reports, submissions, admin)
+│   ├── components/
+│   │   ├── MeterGauge.tsx                        # Semicircular 0.0–5.0 SVG dial gauge
+│   │   ├── DirectoryClient.tsx                   # Split hero, Pulse strip, role tiles, filters
+│   │   ├── ProfileCard.tsx                       # Horizontal report-card ticket
+│   │   ├── ProfileDetailClient.tsx               # Full scorecard, histogram, reviews, report modal
+│   │   ├── RatingSidebar.tsx                     # 0.0–5.0 rating form + Turnstile widget
+│   │   ├── TurnstileWidget.tsx                   # Cloudflare Turnstile integration
+│   │   ├── ShareCardModal.tsx                    # Browser PNG report-card generator
+│   │   ├── CompareClient.tsx & CompareTray.tsx   # Live 8,463-profile search & floating tray
+│   │   ├── SuggestModal.tsx                      # Add Chair / Report Transfer modal
+│   │   └── Navbar.tsx, Footer.tsx, AppProvider.tsx
+│   └── lib/
+│       ├── types.ts, constants.ts, scoring.ts    # Domain model, rubrics, Bayesian math
+│       ├── moderation.ts, request-helpers.ts     # PII/profanity filter, salted voter hash, rate limit
+│       ├── supabase-admin.ts                     # Server-only Supabase client
+│       ├── repository.ts                         # Live Supabase + local JSON fallback (5-min cache)
+│       └── seed-data.ts                          # Phase 1 offline fallback seed
+├── scripts/
+│   ├── seed-supabase.mjs                         # Phase 1 demo seed runner
+│   └── import-india.mjs                          # Real All-India 8,463-profile bulk importer
+├── sql/schema.sql                                # PostgreSQL schema + RLS policies
+├── redirect/index.html                           # GitHub Pages redirect → kursimeter.vercel.app
+├── .github/workflows/pages-redirect.yml          # Publishes only ./redirect to GitHub Pages
+└── docs/PLAN.md                                  # Architecture plan & competitive audit
+```
+
+---
+
+## Local Development
+
+```powershell
+# 1. Install dependencies
 npm install
+
+# 2. Optional: copy .env.example to .env and fill Supabase + Turnstile keys
+#    (Without env vars, the app still runs cleanly on local fallback demo data.)
+
+# 3. Start local dev server
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
-- **Phase 1 works with zero env vars** using clearly labeled fictional demo data (`src/lib/seed-data.ts`) persisted locally under `.data/kursimeter-store.json`.
-- **Moderation Console:** `/moderation` (default demo password: `kursimeter-demo-admin` — override via `ADMIN_PASSWORD` in `.env.local`).
+Useful scripts:
+- `npm run typecheck` — TypeScript check (`tsc --noEmit`)
+- `npm run build` — Production Next.js build
+- `npm run seed:supabase` — Seed Phase 1 demo profiles (optional)
+- `node scripts/import-india.mjs --data-dir "<seed-folder>"` — Import/update real All-India profiles into Supabase (add `--clear-demo` once to remove demo profiles)
 
 ---
 
-## Free ₹0 Deployment (Phase 2)
+## Environment Variables (Vercel & Local `.env`)
 
-1. Push this repo to GitHub (keep GitHub Pages **OFF** on the `KursiMeter` repo).
-2. Import into **Vercel Hobby** (free) → live at `https://kursimeter.vercel.app`.
-3. Create a free **Supabase** project and run [`sql/schema.sql`](./sql/schema.sql) in the SQL Editor.
-4. Set env vars from [`.env.example`](./.env.example) (`VOTER_HASH_SALT`, `ADMIN_PASSWORD`, Supabase keys, Cloudflare Turnstile keys) in Vercel.
-5. *(Optional)* Add a tiny redirect page `KursiMeter/index.html` in your `im-Rajat.github.io` repo so `https://im-rajat.github.io/KursiMeter` redirects cleanly to `https://kursimeter.vercel.app`:
+Never commit `.env` or `.env.local` (both are gitignored). If any secret key is ever pasted in chat or exposed outside `.env`/Vercel, rotate it in the provider dashboard and redeploy.
 
-```html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="refresh" content="0; url=https://kursimeter.vercel.app" />
-    <link rel="canonical" href="https://kursimeter.vercel.app" />
-    <title>KursiMeter</title>
-    <script>location.replace("https://kursimeter.vercel.app");</script>
-  </head>
-  <body>
-    Redirecting to <a href="https://kursimeter.vercel.app">KursiMeter</a>…
-  </body>
-</html>
-```
+| Variable | Purpose |
+| :--- | :--- |
+| `NEXT_PUBLIC_SITE_URL` | `https://kursimeter.vercel.app` (canonical & share URLs) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Your Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase **Publishable key** (`sb_publishable_...`) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase **Secret key** (`sb_secret_...`, server-only!) |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare Turnstile public site key |
+| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret key (server-only!) |
+| `VOTER_HASH_SALT` | Random 64-char hex secret for anonymous voter hashing |
+| `ADMIN_PASSWORD` | Password protecting `/moderation` console & admin APIs |
 
 ---
 
 ## Disclaimer
-All profiles, scores, and comments in Phase 1 are **fictional demo entries** for testing. Citizen ratings reflect subjective opinions — not official evaluations, legal findings, or election endorsements.
-
-> **Public Report Card for Every Chair — MP, MLA, DM, GST, Police & Municipal.**
-
-A non-partisan Indian civic rating platform combining **separate Official Records (teal)** with **0.0–5.0 Citizen Ratings (amber)** — built for **₹0** on **Next.js (App Router) + TypeScript + Tailwind CSS + Supabase Free Tier + Vercel Hobby**.
-
-Full architecture & competitive audit: [docs/PLAN.md](./docs/PLAN.md)
-
----
-
-## What Makes KursiMeter Better
-- **Dual Un-Merged Score Axes** — Official Record (source-cited facts) vs. Citizen Rating (opinion), never blended.
-- **Covers Both Elected & Public Offices** — MP, MLA, Corporator, DM/Collector, GST Office, Police/SP, Municipal Corporation.
-- **Tenure & Transfer Tracking** — Permanent offices keep history even when officers get transferred.
-- **Strict 0.0–5.0 Scale (0.5 steps)** — `0.0` explicitly valid, with 11 tappable chips.
-- **Zero Default-Bias Sub-Criteria** — Optional criteria stay unset until a voter explicitly scores them.
-- **Fair Ranking Guardrails** — Bayesian weighted average + `5+` vote threshold + Ministers separated from backbenchers.
-- **Anti-Spam & Safety** — Salted anonymous voter hash (never raw IP), English/Hinglish PII & profanity filter, 3+ flags auto-hide, Cloudflare Turnstile hook ready.
-- **Shareable Report Cards** — One-click PNG card download (WhatsApp/X) + dynamic Next.js Open Graph preview images.
-- **Civic Triage Wizard (`/who`)** — *"Facing a problem? Find who's actually responsible."* with escalation ladders.
-- **Responsive Compare (`/compare`)** — Side-by-side up to 3 chairs with shareable `?slugs=` URLs & floating bottom tray.
-- **Light & Dark Mode** — Full theme toggle persisted locally.
-
----
-
-## Quick Start (Local Phase 1 Demo)
-
-```bash
-npm install
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000).
-
-- **Phase 1 works with zero env vars** using clearly labeled fictional demo data (`src/lib/seed-data.ts`) persisted locally under `.data/kursimeter-store.json`.
-- **Moderation Console:** `/moderation` (default demo password: `kursimeter-demo-admin` — override via `ADMIN_PASSWORD` in `.env.local`).
-
----
-
-## Free ₹0 Deployment (Phase 2)
-
-1. Push this repo to GitHub (keep GitHub Pages **OFF** on the `KursiMeter` repo).
-2. Import into **Vercel Hobby** (free) → live at `https://kursimeter.vercel.app`.
-3. Create a free **Supabase** project and run [`sql/schema.sql`](./sql/schema.sql) in the SQL Editor.
-4. Set env vars from [`.env.example`](./.env.example) (`VOTER_HASH_SALT`, `ADMIN_PASSWORD`, Supabase keys, Cloudflare Turnstile keys) in Vercel.
-5. *(Optional)* Add a tiny redirect page `KursiMeter/index.html` in your `im-Rajat.github.io` repo so `https://im-rajat.github.io/KursiMeter` redirects cleanly to `https://kursimeter.vercel.app`:
-
-```html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="refresh" content="0; url=https://kursimeter.vercel.app" />
-    <link rel="canonical" href="https://kursimeter.vercel.app" />
-    <title>KursiMeter</title>
-    <script>location.replace("https://kursimeter.vercel.app");</script>
-  </head>
-  <body>
-    Redirecting to <a href="https://kursimeter.vercel.app">KursiMeter</a>…
-  </body>
-</html>
-```
-
----
-
-## Disclaimer
-All profiles, scores, and comments in Phase 1 are **fictional demo entries** for testing. Citizen ratings reflect subjective opinions — not official evaluations, legal findings, or election endorsements.
+Citizen ratings represent subjective individual experiences — not official evaluations, legal findings, or election endorsements. Declared pending court cases shown on profiles are informational only, are not convictions, and are never factored into any score.
