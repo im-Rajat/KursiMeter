@@ -15,6 +15,7 @@ import { ROLE_META } from "@/lib/constants";
 import { getScoreTone } from "@/lib/scoring";
 import type { ProfileSummary } from "@/lib/types";
 import { useApp } from "./AppProvider";
+import { AvatarBadge } from "./AvatarBadge";
 
 interface CompareClientProps {
   initialProfiles: ProfileSummary[];
@@ -254,15 +255,25 @@ export function CompareClient({ initialProfiles }: CompareClientProps) {
                   </button>
                 </div>
 
-                <Link
-                  href={`/profile/${p.slug}`}
-                  className="mt-2.5 font-display text-lg font-bold leading-snug text-[#171614] hover:text-[#d9480f] dark:text-white"
-                >
-                  {p.title}
-                </Link>
-                <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-                  {p.partyOrDept} · {p.district}, {p.state}
-                </p>
+                <div className="mt-2.5 flex items-center gap-3">
+                  <AvatarBadge
+                    title={p.title}
+                    entityType={p.entityType}
+                    roleCategory={p.roleCategory}
+                    size="sm"
+                  />
+                  <div className="min-w-0">
+                    <Link
+                      href={`/profile/${p.slug}`}
+                      className="block font-display text-lg font-bold leading-snug text-[#171614] hover:text-[#d9480f] dark:text-white"
+                    >
+                      {p.title}
+                    </Link>
+                    <p className="truncate text-xs text-stone-500 dark:text-stone-400">
+                      {p.partyOrDept} · {p.district}, {p.state}
+                    </p>
+                  </div>
+                </div>
 
                 <div className="mt-4 grid grid-cols-2 gap-2.5">
                   <div className={`rounded-xl border p-3 ${tone.bg} ${tone.border}`}>

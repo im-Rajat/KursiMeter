@@ -29,6 +29,7 @@ import type {
   RoleCategory,
   SortOption,
 } from "@/lib/types";
+import { AvatarBadge } from "./AvatarBadge";
 import { MeterGauge } from "./MeterGauge";
 import { ProfileCard } from "./ProfileCard";
 
@@ -375,7 +376,13 @@ export function DirectoryClient({
               </div>
 
               <div className="mt-4 flex flex-col items-center text-center">
-                <span className="rounded-full bg-orange-50 px-3 py-0.5 text-[11px] font-bold text-[#c2410c] dark:bg-orange-500/20 dark:text-orange-300">
+                <AvatarBadge
+                  title={featured.title}
+                  entityType={featured.entityType}
+                  roleCategory={featured.roleCategory}
+                  size="lg"
+                />
+                <span className="mt-2.5 rounded-full bg-orange-50 px-3 py-0.5 text-[11px] font-bold text-[#c2410c] dark:bg-orange-500/20 dark:text-orange-300">
                   {ROLE_META[featured.roleCategory].label}
                 </span>
                 <h2 className="mt-2 font-display text-xl font-bold leading-snug text-[#171614] dark:text-white">

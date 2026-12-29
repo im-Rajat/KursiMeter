@@ -28,6 +28,7 @@ import { REPORT_REASONS, ROLE_META } from "@/lib/constants";
 import { getScoreTone } from "@/lib/scoring";
 import type { ProfileDetail, ReportReason, ReviewSortOption } from "@/lib/types";
 import { useApp } from "./AppProvider";
+import { AvatarBadge } from "./AvatarBadge";
 import { MeterGauge } from "./MeterGauge";
 import { RatingSidebar } from "./RatingSidebar";
 import { ShareCardModal } from "./ShareCardModal";
@@ -162,12 +163,22 @@ export function ProfileDetailClient({ initialProfile }: { initialProfile: Profil
                 )}
               </div>
 
-              <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-[#171614] sm:text-4xl dark:text-[#f5f3ee]">
-                {profile.title}
-              </h1>
-              <p className="mt-1.5 text-sm text-stone-600 dark:text-stone-300">
-                {profile.partyOrDept} · {profile.subtitle}
-              </p>
+              <div className="mt-3 flex items-center gap-4">
+                <AvatarBadge
+                  title={profile.title}
+                  entityType={profile.entityType}
+                  roleCategory={profile.roleCategory}
+                  size="lg"
+                />
+                <div className="min-w-0">
+                  <h1 className="font-display text-3xl font-bold tracking-tight text-[#171614] sm:text-4xl dark:text-[#f5f3ee]">
+                    {profile.title}
+                  </h1>
+                  <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">
+                    {profile.partyOrDept} · {profile.subtitle}
+                  </p>
+                </div>
+              </div>
 
               <div className="mt-4 flex flex-wrap gap-2">
                 <button

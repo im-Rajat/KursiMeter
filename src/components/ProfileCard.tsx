@@ -14,6 +14,7 @@ import {
 import { ROLE_META } from "@/lib/constants";
 import type { ProfileSummary } from "@/lib/types";
 import { useApp } from "./AppProvider";
+import { AvatarBadge } from "./AvatarBadge";
 import { MeterGauge } from "./MeterGauge";
 
 export function ProfileCard({ profile }: { profile: ProfileSummary }) {
@@ -76,12 +77,25 @@ export function ProfileCard({ profile }: { profile: ProfileSummary }) {
           )}
         </div>
 
-        <Link
-          href={`/profile/${profile.slug}`}
-          className="mt-2 font-display text-lg font-bold leading-snug text-[#171614] transition-colors group-hover:text-[#d9480f] dark:text-[#f5f3ee] dark:group-hover:text-orange-400"
-        >
-          {profile.title}
-        </Link>
+        <div className="mt-2 flex items-center gap-3">
+          <AvatarBadge
+            title={profile.title}
+            entityType={profile.entityType}
+            roleCategory={profile.roleCategory}
+            size="md"
+          />
+          <div className="min-w-0">
+            <Link
+              href={`/profile/${profile.slug}`}
+              className="block font-display text-lg font-bold leading-snug text-[#171614] transition-colors group-hover:text-[#d9480f] dark:text-[#f5f3ee] dark:group-hover:text-orange-400"
+            >
+              {profile.title}
+            </Link>
+            <div className="mt-0.5 truncate text-[11px] font-medium text-stone-500 dark:text-stone-400">
+              {profile.partyOrDept}
+            </div>
+          </div>
+        </div>
 
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-500 dark:text-stone-400">
           <span className="inline-flex items-center gap-1">
