@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const profile = getProfileDetail(parsed.data.slug);
+  const profile = await getProfileDetail(parsed.data.slug);
   if (!profile) {
     return NextResponse.json({ error: "Profile not found" }, { status: 404 });
   }
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: textCheck.reason }, { status: 400 });
   }
 
-  const result = upsertRating({
+  const result = await upsertRating({
     slug: parsed.data.slug,
     overallScore: parsed.data.overallScore,
     criteriaScores: parsed.data.criteriaScores,

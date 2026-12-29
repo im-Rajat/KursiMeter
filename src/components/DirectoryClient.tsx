@@ -200,7 +200,7 @@ export function DirectoryClient({
 
           <h1 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-5xl">
             Rate &amp; Compare India&apos;s{" "}
-            <span className="text-amber-400">Chairs &amp; Public Offices</span>
+            <span className="text-amber-400 whitespace-nowrap">Chairs &amp; Offices</span>
           </h1>
           <p className="mx-auto mt-3.5 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
             From your local <strong className="text-white">MP &amp; MLA</strong> to{" "}

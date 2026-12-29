@@ -8,7 +8,7 @@ export async function POST(
 ) {
   const { id } = await context.params;
   const voter = extractVoterContext(req);
-  const result = toggleHelpfulVote(id, voter.voterHash);
+  const result = await toggleHelpfulVote(id, voter.voterHash);
   if (!result) {
     return NextResponse.json({ error: "Review not found" }, { status: 404 });
   }

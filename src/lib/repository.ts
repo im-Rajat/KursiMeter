@@ -4,10 +4,13 @@ import crypto from "crypto";
 import { AUTO_HIDE_FLAG_THRESHOLD, MIN_VOTES_FOR_RANKING } from "./constants";
 import { computeGlobalMean, computeProfileStats } from "./scoring";
 import { SEED_PROFILES, SEED_RATINGS, SEED_SUBMISSIONS } from "./seed-data";
+import { getSupabaseAdmin, isSupabaseConfigured } from "./supabase-admin";
 import type {
   CitizenRating,
   DirectoryStats,
   EntityType,
+  OfficialRecord,
+  OfficialReply,
   ProfileDetail,
   ProfileRecord,
   ProfileSummary,
@@ -19,12 +22,15 @@ import type {
   SortOption,
   SubmissionRecord,
   SubmissionType,
+  TenureRecord,
 } from "./types";
+
+export { isSupabaseConfigured };
 
 interface StoreData {
   profiles: ProfileRecord[];
   ratings: CitizenRating[];
-  helpfulVotes: Record<string, string[]>; // ratingId -> voterHash[]
+  helpfulVotes: Record<string, string[]>;
   reports: ReportRecord[];
   submissions: SubmissionRecord[];
 }
@@ -44,7 +50,7 @@ function buildInitialStore(): StoreData {
   };
 }
 
-function loadStore(): StoreData {
+function loadLocalStore(): StoreData {
   if (memoryStore) return memoryStore;
   try {
     if (fs.existsSync(STORE_PATH)) {
@@ -56,31 +62,228 @@ function loadStore(): StoreData {
       }
     }
   } catch {
-    // Fall back to fresh seed store if disk is unreadable (e.g., serverless read-only fs)
+    // Fall back to fresh seed store if disk is unavailable
   }
   memoryStore = buildInitialStore();
   return memoryStore;
 }
 
-function saveStore(store: StoreData): void {
+function saveLocalStore(store: StoreData): void {
   memoryStore = store;
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), "utf-8");
   } catch {
-    // On read-only serverless runtimes without Supabase configured yet, keep in memory.
+    // Read-only serverless runtime fallback
   }
 }
 
-export function isSupabaseConfigured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
-  );
+// ---------------------------------------------------------------------------
+// Supabase Row <-> App Type Mappers
+// ---------------------------------------------------------------------------
+
+interface DbProfileRow {
+  id: string;
+  slug: string;
+  entity_type: EntityType;
+  role_category: RoleCategory;
+  title: string;
+  subtitle: string;
+  party_or_dept: string;
+  state: string;
+  state_code: string;
+  district: string;
+  constituency: string | null;
+  pin_codes: string[] | null;
+  address: string | null;
+  official_email: string | null;
+  official_portal_url: string | null;
+  role_explainer: string;
+  cohort_group: string | null;
+  is_demo: boolean;
+  official_record: OfficialRecord | null;
+  official_reply: OfficialReply | null;
+  tenures?: DbTenureRow[] | null;
 }
 
-function getPublishedRatings(store: StoreData): CitizenRating[] {
-  return store.ratings.filter((r) => r.status === "published");
+interface DbTenureRow {
+  id: string;
+  profile_id: string;
+  holder_name: string;
+  term_label: string;
+  start_date: string | null;
+  end_date: string | null;
+  is_current: boolean;
+  source_url: string | null;
 }
+
+interface DbRatingRow {
+  id: string;
+  profile_id: string;
+  tenure_id: string | null;
+  overall_score: number | string;
+  criteria_scores: Record<string, number> | null;
+  tags: string[] | null;
+  review_text: string | null;
+  service_context: string | null;
+  voter_hash: string;
+  is_verified_citizen: boolean;
+  helpful_count: number;
+  flag_count: number;
+  status: "published" | "flagged" | "hidden";
+  created_at: string;
+  updated_at: string;
+}
+
+function mapDbProfile(row: DbProfileRow): ProfileRecord {
+  const tenures: TenureRecord[] = (row.tenures ?? [])
+    .map((t) => ({
+      id: t.id,
+      holderName: t.holder_name,
+      termLabel: t.term_label,
+      startDate: t.start_date,
+      endDate: t.end_date,
+      isCurrent: t.is_current,
+      sourceUrl: t.source_url ?? undefined,
+    }))
+    .sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent));
+
+  return {
+    id: row.id,
+    slug: row.slug,
+    entityType: row.entity_type,
+    roleCategory: row.role_category,
+    title: row.title,
+    subtitle: row.subtitle,
+    partyOrDept: row.party_or_dept,
+    state: row.state,
+    stateCode: row.state_code,
+    district: row.district,
+    constituency: row.constituency ?? undefined,
+    pinCodes: row.pin_codes ?? [],
+    address: row.address ?? undefined,
+    officialEmail: row.official_email ?? undefined,
+    officialPortalUrl: row.official_portal_url ?? undefined,
+    roleExplainer: row.role_explainer,
+    cohortGroup: (row.cohort_group as ProfileRecord["cohortGroup"]) ?? undefined,
+    isDemo: row.is_demo,
+    officialRecord: row.official_record ?? {
+      percentile: null,
+      cohortLabel: "Public Record",
+      metricsUsedCount: 0,
+      summaryNote: "No verified metrics linked yet.",
+      fields: [],
+    },
+    officialReply: row.official_reply ?? null,
+    tenures,
+  };
+}
+
+function mapDbRating(row: DbRatingRow): CitizenRating {
+  return {
+    id: row.id,
+    profileId: row.profile_id,
+    tenureId: row.tenure_id ?? undefined,
+    overallScore: Number(row.overall_score),
+    criteriaScores: row.criteria_scores ?? {},
+    tags: row.tags ?? [],
+    reviewText: row.review_text ?? undefined,
+    serviceContext: row.service_context ?? undefined,
+    voterHash: row.voter_hash,
+    isVerifiedCitizen: row.is_verified_citizen,
+    helpfulCount: row.helpful_count,
+    flagCount: row.flag_count,
+    status: row.status,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    isUpdated: row.updated_at !== row.created_at,
+  };
+}
+
+// Short TTL cache to keep Supabase Free Tier super snappy
+let sbCache: {
+  profiles: ProfileRecord[];
+  publishedRatings: CitizenRating[];
+  expiresAt: number;
+} | null = null;
+
+function invalidateSupabaseCache() {
+  sbCache = null;
+}
+
+async function fetchSupabaseSnapshot(force = false): Promise<{
+  profiles: ProfileRecord[];
+  publishedRatings: CitizenRating[];
+} | null> {
+  const sb = getSupabaseAdmin();
+  if (!sb) return null;
+
+  if (!force && sbCache && Date.now() < sbCache.expiresAt) {
+    return { profiles: sbCache.profiles, publishedRatings: sbCache.publishedRatings };
+  }
+
+  // Paginate cleanly so 7,800+ profiles load without hitting Supabase 1,000-row cap
+  const allProfiles: ProfileRecord[] = [];
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await sb
+      .from("profiles")
+      .select("*, tenures(*)")
+      .order("title", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw new Error(`Supabase profiles error: ${error.message}`);
+    const batch = (data as DbProfileRow[]) ?? [];
+    for (const row of batch) allProfiles.push(mapDbProfile(row));
+    if (batch.length < pageSize) break;
+  }
+
+  const allRatings: CitizenRating[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await sb
+      .from("ratings")
+      .select("*")
+      .eq("status", "published")
+      .range(offset, offset + pageSize - 1);
+    if (error) throw new Error(`Supabase ratings error: ${error.message}`);
+    const batch = (data as DbRatingRow[]) ?? [];
+    for (const row of batch) allRatings.push(mapDbRating(row));
+    if (batch.length < pageSize) break;
+  }
+
+  sbCache = {
+    profiles: allProfiles,
+    publishedRatings: allRatings,
+    expiresAt: Date.now() + 10_000,
+  };
+  return { profiles: allProfiles, publishedRatings: allRatings };
+}
+
+async function loadActiveDataset(): Promise<{
+  profiles: ProfileRecord[];
+  publishedRatings: CitizenRating[];
+  source: "supabase" | "local";
+}> {
+  if (isSupabaseConfigured()) {
+    try {
+      const snap = await fetchSupabaseSnapshot();
+      if (snap && snap.profiles.length > 0) {
+        return { ...snap, source: "supabase" };
+      }
+    } catch (err) {
+      console.error("[KursiMeter] Supabase read fallback:", err);
+    }
+  }
+  const local = loadLocalStore();
+  return {
+    profiles: local.profiles,
+    publishedRatings: local.ratings.filter((r) => r.status === "published"),
+    source: "local",
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Shared Computation Helpers
+// ---------------------------------------------------------------------------
 
 function toProfileSummary(
   profile: ProfileRecord,
@@ -97,6 +300,48 @@ function toProfileSummary(
   };
 }
 
+function buildStatsAndFacets(
+  profiles: ProfileRecord[],
+  published: CitizenRating[]
+): {
+  directoryStats: DirectoryStats;
+  facets: {
+    states: string[];
+    allDistricts: string[];
+    districtsByState: Record<string, string[]>;
+  };
+} {
+  const statesSet = new Set(profiles.map((p) => p.state));
+  const districtsSet = new Set(profiles.map((p) => `${p.state}:${p.district}`));
+  const districtsByState: Record<string, string[]> = {};
+  for (const p of profiles) {
+    if (!districtsByState[p.state]) districtsByState[p.state] = [];
+    if (!districtsByState[p.state].includes(p.district)) {
+      districtsByState[p.state].push(p.district);
+    }
+  }
+  for (const st of Object.keys(districtsByState)) {
+    districtsByState[st].sort();
+  }
+  return {
+    directoryStats: {
+      totalProfiles: profiles.length,
+      mpCount: profiles.filter((p) => p.roleCategory === "MP").length,
+      mlaCount: profiles.filter((p) => p.roleCategory === "MLA").length,
+      officeCount: profiles.filter((p) => p.entityType === "office").length,
+      stateCount: statesSet.size,
+      districtCount: districtsSet.size,
+      totalRatings: published.length,
+      minVotesForRanking: MIN_VOTES_FOR_RANKING,
+    },
+    facets: {
+      states: Array.from(statesSet).sort(),
+      allDistricts: Array.from(new Set(profiles.map((p) => p.district))).sort(),
+      districtsByState,
+    },
+  };
+}
+
 export interface ListProfilesFilter {
   q?: string;
   entityType?: EntityType | "all";
@@ -110,46 +355,12 @@ export interface ListProfilesFilter {
   verifiedOnly?: boolean;
 }
 
-export function getDirectoryStats(): DirectoryStats {
-  const store = loadStore();
-  const states = new Set(store.profiles.map((p) => p.state));
-  const districts = new Set(store.profiles.map((p) => `${p.state}:${p.district}`));
-  const published = getPublishedRatings(store);
-  return {
-    totalProfiles: store.profiles.length,
-    mpCount: store.profiles.filter((p) => p.roleCategory === "MP").length,
-    mlaCount: store.profiles.filter((p) => p.roleCategory === "MLA").length,
-    officeCount: store.profiles.filter((p) => p.entityType === "office").length,
-    stateCount: states.size,
-    districtCount: districts.size,
-    totalRatings: published.length,
-    minVotesForRanking: MIN_VOTES_FOR_RANKING,
-  };
-}
-
-export function getFilterFacets() {
-  const store = loadStore();
-  const states = Array.from(new Set(store.profiles.map((p) => p.state))).sort();
-  const districtsByState: Record<string, string[]> = {};
-  for (const p of store.profiles) {
-    if (!districtsByState[p.state]) districtsByState[p.state] = [];
-    if (!districtsByState[p.state].includes(p.district)) {
-      districtsByState[p.state].push(p.district);
-    }
-  }
-  for (const st of Object.keys(districtsByState)) {
-    districtsByState[st].sort();
-  }
-  const allDistricts = Array.from(new Set(store.profiles.map((p) => p.district))).sort();
-  return { states, allDistricts, districtsByState };
-}
-
-export function listProfiles(filter: ListProfilesFilter = {}) {
-  const store = loadStore();
-  const allPublished = getPublishedRatings(store).filter((r) =>
+export async function listProfiles(filter: ListProfilesFilter = {}) {
+  const { profiles, publishedRatings, source } = await loadActiveDataset();
+  const filteredRatings = publishedRatings.filter((r) =>
     filter.verifiedOnly ? r.isVerifiedCitizen : true
   );
-  const globalMean = computeGlobalMean(allPublished);
+  const globalMean = computeGlobalMean(filteredRatings);
 
   const q = (filter.q ?? "").trim().toLowerCase();
   const entityType = filter.entityType ?? "all";
@@ -158,20 +369,16 @@ export function listProfiles(filter: ListProfilesFilter = {}) {
   const page = Math.max(1, filter.page ?? 1);
   const limit = Math.min(48, Math.max(1, filter.limit ?? 12));
 
-  let items = store.profiles.map((p) => toProfileSummary(p, allPublished, globalMean));
+  let items = profiles.map((p) => toProfileSummary(p, filteredRatings, globalMean));
 
-  if (entityType !== "all") {
-    items = items.filter((p) => p.entityType === entityType);
-  }
+  if (entityType !== "all") items = items.filter((p) => p.entityType === entityType);
   if (filter.state && filter.state !== "all") {
     items = items.filter((p) => p.state === filter.state);
   }
   if (filter.district && filter.district !== "all") {
     items = items.filter((p) => p.district === filter.district);
   }
-  if (role !== "all") {
-    items = items.filter((p) => p.roleCategory === role);
-  }
+  if (role !== "all") items = items.filter((p) => p.roleCategory === role);
   if (filter.cohort && filter.cohort !== "all") {
     items = items.filter((p) => p.cohortGroup === filter.cohort);
   }
@@ -193,11 +400,9 @@ export function listProfiles(filter: ListProfilesFilter = {}) {
     });
   }
 
-  // Ranking math: enforce minimum vote threshold on Top/Lowest Rated
-  // so a 5.0 (1 vote) NEVER beats 4.3 (20 votes)!
   items.sort((a, b) => {
     switch (sort) {
-      case "top_rated": {
+      case "top_rated":
         if (a.stats.meetsRankingThreshold !== b.stats.meetsRankingThreshold) {
           return a.stats.meetsRankingThreshold ? -1 : 1;
         }
@@ -205,8 +410,7 @@ export function listProfiles(filter: ListProfilesFilter = {}) {
           (b.stats.bayesianScore ?? -1) - (a.stats.bayesianScore ?? -1) ||
           b.stats.ratingCount - a.stats.ratingCount
         );
-      }
-      case "lowest_rated": {
+      case "lowest_rated":
         if (a.stats.meetsRankingThreshold !== b.stats.meetsRankingThreshold) {
           return a.stats.meetsRankingThreshold ? -1 : 1;
         }
@@ -214,7 +418,6 @@ export function listProfiles(filter: ListProfilesFilter = {}) {
           (a.stats.bayesianScore ?? 99) - (b.stats.bayesianScore ?? 99) ||
           b.stats.ratingCount - a.stats.ratingCount
         );
-      }
       case "most_reviewed":
         return b.stats.ratingCount - a.stats.ratingCount;
       case "record":
@@ -235,6 +438,7 @@ export function listProfiles(filter: ListProfilesFilter = {}) {
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * limit;
+  const { directoryStats, facets } = buildStatsAndFacets(profiles, publishedRatings);
 
   return {
     items: items.slice(start, start + limit),
@@ -242,18 +446,19 @@ export function listProfiles(filter: ListProfilesFilter = {}) {
     page: safePage,
     limit,
     totalPages,
-    directoryStats: getDirectoryStats(),
-    facets: getFilterFacets(),
+    directoryStats,
+    facets,
+    dataSource: source,
   };
 }
 
-export function getSearchIndex() {
-  const store = loadStore();
+export async function getSearchIndex() {
+  const { profiles } = await loadActiveDataset();
   return {
     v: 1,
     builtAt: new Date().toISOString(),
-    count: store.profiles.length,
-    entries: store.profiles.map((p) => ({
+    count: profiles.length,
+    entries: profiles.map((p) => ({
       slug: p.slug,
       title: p.title,
       role: p.roleCategory,
@@ -265,7 +470,7 @@ export function getSearchIndex() {
   };
 }
 
-export function getProfileDetail(
+export async function getProfileDetail(
   slug: string,
   options: {
     reviewSort?: ReviewSortOption;
@@ -274,17 +479,16 @@ export function getProfileDetail(
     page?: number;
     limit?: number;
   } = {}
-): ProfileDetail | null {
-  const store = loadStore();
-  const profile = store.profiles.find((p) => p.slug === slug);
+): Promise<ProfileDetail | null> {
+  const { profiles, publishedRatings, source } = await loadActiveDataset();
+  const profile = profiles.find((p) => p.slug === slug);
   if (!profile) return null;
 
-  const allPublished = getPublishedRatings(store);
-  const globalMean = computeGlobalMean(allPublished);
-  const summary = toProfileSummary(profile, allPublished, globalMean);
-
+  const globalMean = computeGlobalMean(publishedRatings);
+  const summary = toProfileSummary(profile, publishedRatings, globalMean);
   const tenureMap = new Map(profile.tenures.map((t) => [t.id, t.termLabel]));
-  const profilePublished = allPublished.filter((r) => {
+
+  const profilePublished = publishedRatings.filter((r) => {
     if (r.profileId !== profile.id) return false;
     if (options.tenureId && options.tenureId !== "all") {
       return r.tenureId === options.tenureId;
@@ -311,13 +515,61 @@ export function getProfileDetail(
   const limit = Math.min(50, Math.max(1, options.limit ?? 10));
   const start = (page - 1) * limit;
 
-  const myReportedIds = new Set(
-    options.voterHash
-      ? store.reports
-          .filter((rep) => rep.reporterHash === options.voterHash)
-          .map((rep) => rep.ratingId)
-      : []
-  );
+  const myReportedIds = new Set<string>();
+  const myHelpfulIds = new Set<string>();
+  let mine: CitizenRating | undefined = options.voterHash
+    ? profilePublished.find((r) => r.voterHash === options.voterHash)
+    : undefined;
+
+  if (options.voterHash) {
+    if (source === "supabase") {
+      const sb = getSupabaseAdmin()!;
+      const ratingIds = sorted.slice(start, start + limit).map((r) => r.id);
+      if (ratingIds.length > 0) {
+        const [{ data: hRows }, { data: rRows }] = await Promise.all([
+          sb
+            .from("rating_helpful")
+            .select("rating_id")
+            .eq("voter_hash", options.voterHash)
+            .in("rating_id", ratingIds),
+          sb
+            .from("reports")
+            .select("rating_id")
+            .eq("reporter_hash", options.voterHash)
+            .in("rating_id", ratingIds),
+        ]);
+        for (const h of hRows ?? []) myHelpfulIds.add((h as { rating_id: string }).rating_id);
+        for (const rep of rRows ?? [])
+          myReportedIds.add((rep as { rating_id: string }).rating_id);
+      }
+      if (!mine) {
+        const { data: myRow } = await sb
+          .from("ratings")
+          .select("*")
+          .eq("profile_id", profile.id)
+          .eq("voter_hash", options.voterHash)
+          .neq("status", "hidden")
+          .maybeSingle();
+        if (myRow) mine = mapDbRating(myRow as DbRatingRow);
+      }
+    } else {
+      const local = loadLocalStore();
+      for (const rep of local.reports) {
+        if (rep.reporterHash === options.voterHash) myReportedIds.add(rep.ratingId);
+      }
+      for (const [rid, voters] of Object.entries(local.helpfulVotes)) {
+        if (voters.includes(options.voterHash)) myHelpfulIds.add(rid);
+      }
+      if (!mine) {
+        mine = local.ratings.find(
+          (r) =>
+            r.profileId === profile.id &&
+            r.voterHash === options.voterHash &&
+            r.status !== "hidden"
+        );
+      }
+    }
+  }
 
   const reviews: PublicRatingView[] = sorted.slice(start, start + limit).map((r) => ({
     id: r.id,
@@ -334,20 +586,9 @@ export function getProfileDetail(
     updatedAt: r.updatedAt,
     isUpdated: Boolean(r.isUpdated || r.updatedAt !== r.createdAt),
     isMine: Boolean(options.voterHash && r.voterHash === options.voterHash),
-    isHelpfulByMe: Boolean(
-      options.voterHash && (store.helpfulVotes[r.id] ?? []).includes(options.voterHash)
-    ),
+    isHelpfulByMe: myHelpfulIds.has(r.id),
     hasReportedByMe: myReportedIds.has(r.id),
   }));
-
-  const mine = options.voterHash
-    ? store.ratings.find(
-        (r) =>
-          r.profileId === profile.id &&
-          r.voterHash === options.voterHash &&
-          r.status !== "hidden"
-      )
-    : undefined;
 
   return {
     ...summary,
@@ -366,19 +607,7 @@ export function getProfileDetail(
   };
 }
 
-export function getProfilesBySlugs(slugs: string[]): ProfileSummary[] {
-  const store = loadStore();
-  const allPublished = getPublishedRatings(store);
-  const globalMean = computeGlobalMean(allPublished);
-  const out: ProfileSummary[] = [];
-  for (const s of slugs.slice(0, 3)) {
-    const found = store.profiles.find((p) => p.slug === s);
-    if (found) out.push(toProfileSummary(found, allPublished, globalMean));
-  }
-  return out;
-}
-
-export function upsertRating(input: {
+export async function upsertRating(input: {
   slug: string;
   overallScore: number;
   criteriaScores: Record<string, number>;
@@ -387,8 +616,63 @@ export function upsertRating(input: {
   serviceContext?: string;
   tenureId?: string;
   voterHash: string;
-}): { rating: CitizenRating; updated: boolean; detail: ProfileDetail } | null {
-  const store = loadStore();
+}): Promise<{ rating: CitizenRating; updated: boolean; detail: ProfileDetail } | null> {
+  if (isSupabaseConfigured()) {
+    const sb = getSupabaseAdmin()!;
+    const { data: pRow, error: pErr } = await sb
+      .from("profiles")
+      .select("id, tenures(id, is_current)")
+      .eq("slug", input.slug)
+      .maybeSingle();
+
+    if (!pErr && pRow) {
+      const tenureList = (pRow.tenures as Array<{ id: string; is_current: boolean }>) ?? [];
+      const resolvedTenure =
+        input.tenureId && tenureList.some((t) => t.id === input.tenureId)
+          ? input.tenureId
+          : tenureList.find((t) => t.is_current)?.id ?? tenureList[0]?.id ?? null;
+
+      const { data: existing } = await sb
+        .from("ratings")
+        .select("id")
+        .eq("profile_id", pRow.id)
+        .eq("voter_hash", input.voterHash)
+        .maybeSingle();
+
+      const now = new Date().toISOString();
+      const payload = {
+        profile_id: pRow.id,
+        tenure_id: resolvedTenure,
+        overall_score: input.overallScore,
+        criteria_scores: input.criteriaScores,
+        tags: input.tags,
+        review_text: input.reviewText || null,
+        service_context: input.serviceContext || null,
+        voter_hash: input.voterHash,
+        status: "published" as const,
+        updated_at: now,
+      };
+
+      const { data: savedRow, error: upErr } = await sb
+        .from("ratings")
+        .upsert(payload, { onConflict: "profile_id,voter_hash" })
+        .select("*")
+        .single();
+
+      if (upErr) throw new Error(`Supabase rating upsert failed: ${upErr.message}`);
+      invalidateSupabaseCache();
+      await fetchSupabaseSnapshot(true);
+      const detail = (await getProfileDetail(input.slug, { voterHash: input.voterHash }))!;
+      return {
+        rating: mapDbRating(savedRow as DbRatingRow),
+        updated: Boolean(existing),
+        detail,
+      };
+    }
+  }
+
+  // Local fallback
+  const store = loadLocalStore();
   const profile = store.profiles.find((p) => p.slug === input.slug);
   if (!profile) return null;
 
@@ -437,13 +721,49 @@ export function upsertRating(input: {
     store.ratings.unshift(saved);
   }
 
-  saveStore(store);
-  const detail = getProfileDetail(profile.slug, { voterHash: input.voterHash })!;
+  saveLocalStore(store);
+  const detail = (await getProfileDetail(profile.slug, { voterHash: input.voterHash }))!;
   return { rating: saved, updated, detail };
 }
 
-export function toggleHelpfulVote(ratingId: string, voterHash: string) {
-  const store = loadStore();
+export async function toggleHelpfulVote(ratingId: string, voterHash: string) {
+  if (isSupabaseConfigured()) {
+    const sb = getSupabaseAdmin()!;
+    const { data: ratingRow } = await sb
+      .from("ratings")
+      .select("id, helpful_count")
+      .eq("id", ratingId)
+      .maybeSingle();
+    if (ratingRow) {
+      const { data: existing } = await sb
+        .from("rating_helpful")
+        .select("rating_id")
+        .eq("rating_id", ratingId)
+        .eq("voter_hash", voterHash)
+        .maybeSingle();
+      let nextCount = Number(ratingRow.helpful_count) || 0;
+      let isHelpful = false;
+      if (existing) {
+        await sb
+          .from("rating_helpful")
+          .delete()
+          .eq("rating_id", ratingId)
+          .eq("voter_hash", voterHash);
+        nextCount = Math.max(0, nextCount - 1);
+      } else {
+        await sb
+          .from("rating_helpful")
+          .insert({ rating_id: ratingId, voter_hash: voterHash });
+        nextCount += 1;
+        isHelpful = true;
+      }
+      await sb.from("ratings").update({ helpful_count: nextCount }).eq("id", ratingId);
+      invalidateSupabaseCache();
+      return { ratingId, helpfulCount: nextCount, isHelpful };
+    }
+  }
+
+  const store = loadLocalStore();
   const rating = store.ratings.find((r) => r.id === ratingId);
   if (!rating) return null;
 
@@ -459,26 +779,66 @@ export function toggleHelpfulVote(ratingId: string, voterHash: string) {
     isHelpful = true;
   }
   store.helpfulVotes[ratingId] = list;
-  saveStore(store);
+  saveLocalStore(store);
   return { ratingId, helpfulCount: rating.helpfulCount, isHelpful };
 }
 
-export function createReport(input: {
+export async function createReport(input: {
   ratingId: string;
   reason: ReportReason;
   notes?: string;
   reporterHash: string;
 }) {
-  const store = loadStore();
+  if (isSupabaseConfigured()) {
+    const sb = getSupabaseAdmin()!;
+    const { data: ratingRow } = await sb
+      .from("ratings")
+      .select("id, flag_count, status")
+      .eq("id", input.ratingId)
+      .maybeSingle();
+    if (ratingRow) {
+      const { data: inserted, error } = await sb
+        .from("reports")
+        .insert({
+          rating_id: input.ratingId,
+          reason: input.reason,
+          notes: input.notes?.trim() || null,
+          reporter_hash: input.reporterHash,
+        })
+        .select("id")
+        .single();
+      if (error) {
+        if (error.code === "23505") {
+          return { error: "You have already reported this review" as const };
+        }
+        throw new Error(error.message);
+      }
+
+      const nextFlags = (Number(ratingRow.flag_count) || 0) + 1;
+      let autoHidden = false;
+      let nextStatus = ratingRow.status as string;
+      if (nextFlags >= AUTO_HIDE_FLAG_THRESHOLD && nextStatus === "published") {
+        nextStatus = "hidden";
+        autoHidden = true;
+      } else if (nextStatus === "published") {
+        nextStatus = "flagged";
+      }
+      await sb
+        .from("ratings")
+        .update({ flag_count: nextFlags, status: nextStatus })
+        .eq("id", input.ratingId);
+      invalidateSupabaseCache();
+      return { report: { id: inserted.id }, autoHidden };
+    }
+  }
+
+  const store = loadLocalStore();
   const rating = store.ratings.find((r) => r.id === input.ratingId);
   if (!rating) return { error: "Rating not found" as const };
-
   const duplicate = store.reports.some(
     (rep) => rep.ratingId === input.ratingId && rep.reporterHash === input.reporterHash
   );
-  if (duplicate) {
-    return { error: "You have already reported this review" as const };
-  }
+  if (duplicate) return { error: "You have already reported this review" as const };
 
   const profile = store.profiles.find((p) => p.id === rating.profileId);
   const report: ReportRecord = {
@@ -493,8 +853,6 @@ export function createReport(input: {
     createdAt: new Date().toISOString(),
   };
   store.reports.unshift(report);
-
-  // Auto-hide after AUTO_HIDE_FLAG_THRESHOLD independent reports!
   rating.flagCount += 1;
   let autoHidden = false;
   if (rating.flagCount >= AUTO_HIDE_FLAG_THRESHOLD && rating.status === "published") {
@@ -503,12 +861,11 @@ export function createReport(input: {
   } else if (rating.status === "published") {
     rating.status = "flagged";
   }
-
-  saveStore(store);
+  saveLocalStore(store);
   return { report, autoHidden };
 }
 
-export function createSubmission(input: {
+export async function createSubmission(input: {
   requestType: SubmissionType;
   title: string;
   roleCategory: RoleCategory;
@@ -520,7 +877,44 @@ export function createSubmission(input: {
   sourceUrl?: string;
   notes?: string;
 }) {
-  const store = loadStore();
+  if (isSupabaseConfigured()) {
+    const sb = getSupabaseAdmin()!;
+    const { data, error } = await sb
+      .from("submission_requests")
+      .insert({
+        request_type: input.requestType,
+        title: input.title,
+        role_category: input.roleCategory,
+        state: input.state,
+        district: input.district,
+        jurisdiction: input.jurisdiction,
+        pin_codes: input.pinCodes,
+        party_or_dept: input.partyOrDept || null,
+        source_url: input.sourceUrl || null,
+        notes: input.notes || null,
+      })
+      .select("*")
+      .single();
+    if (!error && data) {
+      return {
+        id: data.id,
+        requestType: data.request_type,
+        title: data.title,
+        roleCategory: data.role_category,
+        state: data.state,
+        district: data.district,
+        jurisdiction: data.jurisdiction,
+        pinCodes: data.pin_codes ?? [],
+        partyOrDept: data.party_or_dept ?? undefined,
+        sourceUrl: data.source_url ?? undefined,
+        notes: data.notes ?? undefined,
+        status: data.status,
+        createdAt: data.created_at,
+      } as SubmissionRecord;
+    }
+  }
+
+  const store = loadLocalStore();
   const submission: SubmissionRecord = {
     id: `sub-${crypto.randomUUID().slice(0, 8)}`,
     ...input,
@@ -528,12 +922,74 @@ export function createSubmission(input: {
     createdAt: new Date().toISOString(),
   };
   store.submissions.unshift(submission);
-  saveStore(store);
+  saveLocalStore(store);
   return submission;
 }
 
-export function getModerationQueue() {
-  const store = loadStore();
+export async function getModerationQueue() {
+  if (isSupabaseConfigured()) {
+    const sb = getSupabaseAdmin()!;
+    const [{ data: subs }, { data: reps }, { data: flagged }] = await Promise.all([
+      sb.from("submission_requests").select("*").order("created_at", { ascending: false }).limit(100),
+      sb.from("reports").select("*").order("created_at", { ascending: false }).limit(100),
+      sb
+        .from("ratings")
+        .select("*, profiles(title)")
+        .in("status", ["flagged", "hidden"])
+        .order("updated_at", { ascending: false })
+        .limit(100),
+    ]);
+
+    const submissions = (subs ?? []).map((s) => ({
+      id: s.id as string,
+      requestType: s.request_type as SubmissionType,
+      title: s.title as string,
+      roleCategory: s.role_category as RoleCategory,
+      state: s.state as string,
+      district: s.district as string,
+      jurisdiction: s.jurisdiction as string,
+      pinCodes: (s.pin_codes as string[]) ?? [],
+      sourceUrl: (s.source_url as string | null) ?? undefined,
+      notes: (s.notes as string | null) ?? undefined,
+      status: s.status as "pending" | "approved" | "rejected",
+      createdAt: s.created_at as string,
+    }));
+
+    const reports = (reps ?? []).map((r) => ({
+      id: r.id as string,
+      ratingId: r.rating_id as string,
+      profileSlug: "",
+      reviewSnippet: (r.notes as string | null) ?? (r.reason as string),
+      reason: r.reason as ReportReason,
+      notes: (r.notes as string | null) ?? undefined,
+      reporterHash: r.reporter_hash as string,
+      status: r.status as "open" | "reviewed" | "dismissed",
+      createdAt: r.created_at as string,
+    }));
+
+    const flaggedRatings = (flagged ?? []).map((r) => ({
+      id: r.id as string,
+      profileTitle: (r.profiles as { title?: string } | null)?.title ?? "Unknown",
+      overallScore: Number(r.overall_score),
+      reviewText: (r.review_text as string | null) ?? undefined,
+      tags: (r.tags as string[]) ?? [],
+      flagCount: Number(r.flag_count) || 0,
+      status: r.status as string,
+    }));
+
+    return {
+      reports,
+      submissions,
+      flaggedRatings,
+      stats: {
+        openReports: reports.filter((r) => r.status === "open").length,
+        pendingSubmissions: submissions.filter((s) => s.status === "pending").length,
+        hiddenRatings: flaggedRatings.filter((r) => r.status === "hidden").length,
+      },
+    };
+  }
+
+  const store = loadLocalStore();
   const flaggedRatings = store.ratings
     .filter((r) => r.status === "flagged" || r.status === "hidden")
     .map((r) => ({
@@ -552,12 +1008,40 @@ export function getModerationQueue() {
   };
 }
 
-export function moderateAction(input: {
+export async function moderateAction(input: {
   kind: "rating" | "submission" | "report";
   id: string;
   action: "publish" | "hide" | "approve" | "reject" | "dismiss";
 }) {
-  const store = loadStore();
+  if (isSupabaseConfigured()) {
+    const sb = getSupabaseAdmin()!;
+    if (input.kind === "rating") {
+      const update =
+        input.action === "publish"
+          ? { status: "published", flag_count: 0 }
+          : { status: "hidden" };
+      const { error } = await sb.from("ratings").update(update).eq("id", input.id);
+      if (error) return false;
+      invalidateSupabaseCache();
+      return true;
+    }
+    if (input.kind === "submission") {
+      const status = input.action === "approve" ? "approved" : "rejected";
+      const { error } = await sb
+        .from("submission_requests")
+        .update({ status })
+        .eq("id", input.id);
+      return !error;
+    }
+    if (input.kind === "report") {
+      const status = input.action === "dismiss" ? "dismissed" : "reviewed";
+      const { error } = await sb.from("reports").update({ status }).eq("id", input.id);
+      return !error;
+    }
+    return false;
+  }
+
+  const store = loadLocalStore();
   if (input.kind === "rating") {
     const r = store.ratings.find((x) => x.id === input.id);
     if (!r) return false;
@@ -572,6 +1056,6 @@ export function moderateAction(input: {
     if (!rep) return false;
     rep.status = input.action === "dismiss" ? "dismissed" : "reviewed";
   }
-  saveStore(store);
+  saveLocalStore(store);
   return true;
 }

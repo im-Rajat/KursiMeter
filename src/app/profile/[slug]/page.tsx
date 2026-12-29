@@ -12,7 +12,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const profile = getProfileDetail(slug);
+  const profile = await getProfileDetail(slug);
   if (!profile) return { title: "Not Found" };
   const score =
     profile.stats.bayesianScore !== null
@@ -34,7 +34,7 @@ export default async function ProfilePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const profile = getProfileDetail(slug, { limit: 8 });
+  const profile = await getProfileDetail(slug, { limit: 8 });
   if (!profile) notFound();
   return <ProfileDetailClient initialProfile={profile} />;
 }

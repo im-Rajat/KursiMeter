@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
   const page = Number.parseInt(sp.get("page") || "1", 10) || 1;
   const limit = Number.parseInt(sp.get("limit") || "12", 10) || 12;
 
-  const result = listProfiles({
+  const result = await listProfiles({
     q: sp.get("q") || undefined,
     entityType,
     state: sp.get("state") || undefined,

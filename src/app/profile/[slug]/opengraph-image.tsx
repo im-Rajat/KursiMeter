@@ -11,7 +11,7 @@ export default async function OpenGraphImage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const profile = getProfileDetail(slug);
+  const profile = await getProfileDetail(slug);
 
   const title = profile?.title ?? "KursiMeter";
   const subtitle = (profile?.subtitle ?? "Public Report Card for Every Chair").replace(/[^\x20-\x7E]/g, "-");

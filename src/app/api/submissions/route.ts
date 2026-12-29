@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
     .map((p) => p.trim())
     .filter((p) => /^\d{6}$/.test(p));
 
-  const created = createSubmission({
+  const created = await createSubmission({
     requestType: parsed.data.requestType,
     title: parsed.data.title.trim(),
     roleCategory: parsed.data.roleCategory,

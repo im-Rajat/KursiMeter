@@ -11,6 +11,7 @@ import {
 } from "@/lib/constants";
 import type { ProfileDetail } from "@/lib/types";
 import { useApp } from "./AppProvider";
+import { isTurnstileEnabled, TurnstileWidget } from "./TurnstileWidget";
 
 interface RatingSidebarProps {
   profile: ProfileDetail;
@@ -45,6 +46,9 @@ export function RatingSidebar({ profile, onUpdated }: RatingSidebarProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const turnstileActive = isTurnstileEnabled();
 
   useEffect(() => {
     if (profile.myExistingRating) {
@@ -81,6 +85,11 @@ export function RatingSidebar({ profile, onUpdated }: RatingSidebarProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (turnstileActive && !turnstileToken) {
+      setError("Please complete the human verification check below.");
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
     setJustSaved(null);
@@ -97,14 +106,17 @@ export function RatingSidebar({ profile, onUpdated }: RatingSidebarProps) {
           reviewText,
           serviceContext,
           tenureId: tenureId || undefined,
+          turnstileToken: turnstileToken || undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Could not submit rating.");
+        setTurnstileReset((n) => n + 1);
         return;
       }
       onUpdated(data.profile);
+      setTurnstileReset((n) => n + 1);
       setJustSaved(
         data.updated
           ? "Your rating was updated!"
@@ -336,9 +348,14 @@ export function RatingSidebar({ profile, onUpdated }: RatingSidebarProps) {
           </div>
         )}
 
+        <TurnstileWidget
+          onVerify={(token) => setTurnstileToken(token)}
+          resetSignal={turnstileReset}
+        />
+
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || (turnstileActive && !turnstileToken)}
           className="w-full rounded-xl bg-[#0b1a2e] py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-60 dark:bg-amber-400 dark:text-slate-950 dark:hover:bg-amber-300"
         >
           {submitting

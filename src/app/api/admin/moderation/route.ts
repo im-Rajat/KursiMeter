@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   if (!isAuthorized(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  return NextResponse.json(getModerationQueue(), {
+  return NextResponse.json(await getModerationQueue(), {
     headers: { "Cache-Control": "no-store" },
   });
 }
@@ -40,9 +40,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid moderation action" }, { status: 400 });
   }
 
-  const ok = moderateAction(parsed.data);
+  const ok = await moderateAction(parsed.data);
   if (!ok) {
     return NextResponse.json({ error: "Item not found" }, { status: 404 });
   }
-  return NextResponse.json({ ok: true, queue: getModerationQueue() });
+  return NextResponse.json({ ok: true, queue: await getModerationQueue() });
 }

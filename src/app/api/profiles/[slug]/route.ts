@@ -17,7 +17,7 @@ export async function GET(
   const limit = Number.parseInt(sp.get("limit") || "10", 10) || 10;
 
   const voter = extractVoterContext(req);
-  const detail = getProfileDetail(slug, {
+  const detail = await getProfileDetail(slug, {
     reviewSort,
     tenureId,
     voterHash: voter.voterHash,

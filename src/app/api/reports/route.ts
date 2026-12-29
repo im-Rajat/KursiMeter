@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid report details" }, { status: 400 });
   }
 
-  const result = createReport({
+  const result = await createReport({
     ratingId: parsed.data.ratingId,
     reason: parsed.data.reason,
     notes: parsed.data.notes,

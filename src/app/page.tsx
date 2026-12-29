@@ -22,7 +22,7 @@ export default async function HomePage({
   const sort = (typeof sp.sort === "string" ? sp.sort : "trending") as SortOption;
   const page = typeof sp.page === "string" ? Number.parseInt(sp.page, 10) || 1 : 1;
 
-  const initial = listProfiles({
+  const initial = await listProfiles({
     q,
     entityType,
     state,
