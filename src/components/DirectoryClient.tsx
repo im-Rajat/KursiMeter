@@ -505,7 +505,9 @@ export function DirectoryClient({
                   className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#171614] py-2.5 text-xs font-extrabold text-white transition hover:bg-[#d9480f] dark:bg-[#d9480f] dark:hover:bg-[#c2410c]"
                 >
                   {featured.ratingCount > 0
-                    ? `Open Scorecard & Rate (${featured.ratingCount} votes)`
+                    ? `Open Scorecard & Rate (${featured.ratingCount} ${
+                        featured.ratingCount === 1 ? "vote" : "votes"
+                      })`
                     : "Be First to Rate This Chair"}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>

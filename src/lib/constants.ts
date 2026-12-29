@@ -22,7 +22,7 @@ export const ROLE_META: Record<
   }
 > = {
   MP: {
-    label: "MP (Lok Sabha)",
+    label: "Member of Parliament (MP)",
     shortLabel: "MP",
     entityType: "elected",
     borderClass: "border-t-amber-500",

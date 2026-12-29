@@ -1,10 +1,5 @@
-import React from "react";
-import { ModerationClient } from "@/components/ModerationClient";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "Moderation Console",
-};
-
-export default function ModerationPage() {
-  return <ModerationClient />;
+export default function ModerationRedirectPage() {
+  redirect("/admin");
 }

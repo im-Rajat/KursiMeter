@@ -110,13 +110,10 @@ export function ModerationClient() {
           <h1 className="mt-4 text-xl font-extrabold text-slate-900 dark:text-white">
             Moderation Console
           </h1>
-          <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
             Protected write console for approving suggested profiles/transfers and reviewing
-            flagged citizen reports.
-            <br />
-            <span className="mt-1 inline-block rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] text-amber-900 dark:bg-amber-500/15 dark:text-amber-300">
-              Phase 1 demo password: kursimeter-demo-admin
-            </span>
+            flagged citizen reports. Enter your configured <code>ADMIN_PASSWORD</code> to
+            continue.
           </p>
 
           <form

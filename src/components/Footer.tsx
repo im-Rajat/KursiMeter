@@ -44,7 +44,7 @@ export function Footer() {
               <Link href="/about" className="hover:text-[#d9480f]">About &amp; Terms</Link>
               <Link href="/privacy" className="hover:text-[#d9480f]">Privacy (DPDP Act)</Link>
               <Link href="/grievance" className="hover:text-[#d9480f]">Grievance / Right of Reply</Link>
-              <Link href="/moderation" className="hover:text-[#d9480f]">Moderation Console</Link>
+              <Link href="/admin" className="hover:text-[#d9480f]">Admin Console</Link>
             </div>
           </div>
 
