@@ -62,7 +62,7 @@ function loadLocalStore(): StoreData {
       }
     }
   } catch {
-    // Fall back to fresh seed store if disk is unavailable
+    // Fall back to fresh seed store
   }
   memoryStore = buildInitialStore();
   return memoryStore;
@@ -135,6 +135,9 @@ interface DbRatingRow {
   updated_at: string;
 }
 
+const PROFILE_CARD_COLUMNS =
+  "id, slug, entity_type, role_category, title, subtitle, party_or_dept, state, state_code, district, constituency, pin_codes, address, official_email, official_portal_url, role_explainer, cohort_group, is_demo, official_record, official_reply";
+
 function mapDbProfile(row: DbProfileRow): ProfileRecord {
   const tenures: TenureRecord[] = (row.tenures ?? [])
     .map((t) => ({
@@ -200,112 +203,127 @@ function mapDbRating(row: DbRatingRow): CitizenRating {
   };
 }
 
-// Short TTL cache to keep Supabase Free Tier super snappy
-let sbCache: {
-  profiles: ProfileRecord[];
-  publishedRatings: CitizenRating[];
-  expiresAt: number;
-} | null = null;
+// ---------------------------------------------------------------------------
+// FAST Cached Metadata (Stats + State/District Dropdowns ONLY — ~100 KB total!)
+// ---------------------------------------------------------------------------
 
-function invalidateSupabaseCache() {
-  sbCache = null;
+interface CachedFacetsMeta {
+  directoryStats: DirectoryStats;
+  facets: {
+    states: string[];
+    allDistricts: string[];
+    districtsByState: Record<string, string[]>;
+  };
+  globalMean: number;
+  expiresAt: number;
 }
 
-async function fetchSupabaseSnapshot(force = false): Promise<{
-  profiles: ProfileRecord[];
-  publishedRatings: CitizenRating[];
-} | null> {
+let metaCache: CachedFacetsMeta | null = null;
+let ratingsCache: { list: CitizenRating[]; expiresAt: number } | null = null;
+
+function invalidateCaches() {
+  ratingsCache = null;
+  if (metaCache) metaCache.expiresAt = 0;
+}
+
+async function getPublishedRatingsFast(): Promise<CitizenRating[]> {
+  const sb = getSupabaseAdmin();
+  if (!sb) return [];
+  if (ratingsCache && Date.now() < ratingsCache.expiresAt) {
+    return ratingsCache.list;
+  }
+  const { data, error } = await sb
+    .from("ratings")
+    .select("*")
+    .eq("status", "published")
+    .limit(5000);
+  if (error) return [];
+  const list = ((data as DbRatingRow[]) ?? []).map(mapDbRating);
+  ratingsCache = { list, expiresAt: Date.now() + 20_000 };
+  return list;
+}
+
+async function getMetaFast(): Promise<CachedFacetsMeta | null> {
   const sb = getSupabaseAdmin();
   if (!sb) return null;
+  if (metaCache && Date.now() < metaCache.expiresAt) return metaCache;
 
-  if (!force && sbCache && Date.now() < sbCache.expiresAt) {
-    return { profiles: sbCache.profiles, publishedRatings: sbCache.publishedRatings };
-  }
-
-  // Paginate profiles and tenures separately in 1,000-row chunks (much faster for 8,000+ rows!)
+  // Fetch lightweight columns ONLY (state, district, role_category, entity_type) — NO JSON blobs!
   const pageSize = 1000;
-  const rawProfiles: DbProfileRow[] = [];
-  for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await sb
-      .from("profiles")
-      .select(
-        "id, slug, entity_type, role_category, title, subtitle, party_or_dept, state, state_code, district, constituency, pin_codes, address, official_email, official_portal_url, role_explainer, cohort_group, is_demo, official_record, official_reply"
-      )
-      .order("title", { ascending: true })
-      .range(offset, offset + pageSize - 1);
-    if (error) throw new Error(`Supabase profiles error: ${error.message}`);
-    const batch = (data as DbProfileRow[]) ?? [];
-    rawProfiles.push(...batch);
-    if (batch.length < pageSize) break;
+  const countRes = await sb.from("profiles").select("*", { count: "exact", head: true });
+  const totalCount = countRes.count ?? 0;
+  if (totalCount === 0) return null;
+
+  const pagePromises = [];
+  for (let offset = 0; offset < totalCount; offset += pageSize) {
+    pagePromises.push(
+      sb
+        .from("profiles")
+        .select("state, district, role_category, entity_type")
+        .range(offset, offset + pageSize - 1)
+    );
   }
+  const [pages, ratingsCountRes, publishedRatings] = await Promise.all([
+    Promise.all(pagePromises),
+    sb.from("ratings").select("*", { count: "exact", head: true }).eq("status", "published"),
+    getPublishedRatingsFast(),
+  ]);
 
-  const tenuresByProfile = new Map<string, DbTenureRow[]>();
-  for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await sb
-      .from("tenures")
-      .select("id, profile_id, holder_name, term_label, start_date, end_date, is_current, source_url")
-      .range(offset, offset + pageSize - 1);
-    if (error) throw new Error(`Supabase tenures error: ${error.message}`);
-    const batch = (data as DbTenureRow[]) ?? [];
-    for (const t of batch) {
-      const list = tenuresByProfile.get(t.profile_id);
-      if (list) list.push(t);
-      else tenuresByProfile.set(t.profile_id, [t]);
-    }
-    if (batch.length < pageSize) break;
-  }
+  const statesSet = new Set<string>();
+  const districtsSet = new Set<string>();
+  const districtsByState: Record<string, string[]> = {};
+  let mpCount = 0;
+  let mlaCount = 0;
+  let officeCount = 0;
+  let totalProfiles = 0;
 
-  const allProfiles: ProfileRecord[] = rawProfiles.map((row) =>
-    mapDbProfile({ ...row, tenures: tenuresByProfile.get(row.id) ?? [] })
-  );
-
-  const allRatings: CitizenRating[] = [];
-  for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await sb
-      .from("ratings")
-      .select("*")
-      .eq("status", "published")
-      .range(offset, offset + pageSize - 1);
-    if (error) throw new Error(`Supabase ratings error: ${error.message}`);
-    const batch = (data as DbRatingRow[]) ?? [];
-    for (const row of batch) allRatings.push(mapDbRating(row));
-    if (batch.length < pageSize) break;
-  }
-
-  sbCache = {
-    profiles: allProfiles,
-    publishedRatings: allRatings,
-    expiresAt: Date.now() + 5 * 60_000,
-  };
-  return { profiles: allProfiles, publishedRatings: allRatings };
-}
-
-async function loadActiveDataset(): Promise<{
-  profiles: ProfileRecord[];
-  publishedRatings: CitizenRating[];
-  source: "supabase" | "local";
-}> {
-  if (isSupabaseConfigured()) {
-    try {
-      const snap = await fetchSupabaseSnapshot();
-      if (snap && snap.profiles.length > 0) {
-        return { ...snap, source: "supabase" };
+  for (const res of pages) {
+    if (res.error) continue;
+    for (const row of (res.data as Array<{
+      state: string;
+      district: string;
+      role_category: string;
+      entity_type: string;
+    }>) ?? []) {
+      totalProfiles += 1;
+      if (row.role_category === "MP") mpCount += 1;
+      if (row.role_category === "MLA") mlaCount += 1;
+      if (row.entity_type === "office") officeCount += 1;
+      statesSet.add(row.state);
+      districtsSet.add(`${row.state}:${row.district}`);
+      if (!districtsByState[row.state]) districtsByState[row.state] = [];
+      if (!districtsByState[row.state].includes(row.district)) {
+        districtsByState[row.state].push(row.district);
       }
-    } catch (err) {
-      console.error("[KursiMeter] Supabase read fallback:", err);
     }
   }
-  const local = loadLocalStore();
-  return {
-    profiles: local.profiles,
-    publishedRatings: local.ratings.filter((r) => r.status === "published"),
-    source: "local",
-  };
-}
+  for (const st of Object.keys(districtsByState)) {
+    districtsByState[st].sort();
+  }
 
-// ---------------------------------------------------------------------------
-// Shared Computation Helpers
-// ---------------------------------------------------------------------------
+  metaCache = {
+    directoryStats: {
+      totalProfiles,
+      mpCount,
+      mlaCount,
+      officeCount,
+      stateCount: statesSet.size,
+      districtCount: districtsSet.size,
+      totalRatings: ratingsCountRes.count ?? publishedRatings.length,
+      minVotesForRanking: MIN_VOTES_FOR_RANKING,
+    },
+    facets: {
+      states: Array.from(statesSet).sort(),
+      allDistricts: Array.from(
+        new Set(Object.values(districtsByState).flat())
+      ).sort(),
+      districtsByState,
+    },
+    globalMean: computeGlobalMean(publishedRatings),
+    expiresAt: Date.now() + 10 * 60_000,
+  };
+  return metaCache;
+}
 
 function toProfileSummary(
   profile: ProfileRecord,
@@ -322,46 +340,8 @@ function toProfileSummary(
   };
 }
 
-function buildStatsAndFacets(
-  profiles: ProfileRecord[],
-  published: CitizenRating[]
-): {
-  directoryStats: DirectoryStats;
-  facets: {
-    states: string[];
-    allDistricts: string[];
-    districtsByState: Record<string, string[]>;
-  };
-} {
-  const statesSet = new Set(profiles.map((p) => p.state));
-  const districtsSet = new Set(profiles.map((p) => `${p.state}:${p.district}`));
-  const districtsByState: Record<string, string[]> = {};
-  for (const p of profiles) {
-    if (!districtsByState[p.state]) districtsByState[p.state] = [];
-    if (!districtsByState[p.state].includes(p.district)) {
-      districtsByState[p.state].push(p.district);
-    }
-  }
-  for (const st of Object.keys(districtsByState)) {
-    districtsByState[st].sort();
-  }
-  return {
-    directoryStats: {
-      totalProfiles: profiles.length,
-      mpCount: profiles.filter((p) => p.roleCategory === "MP").length,
-      mlaCount: profiles.filter((p) => p.roleCategory === "MLA").length,
-      officeCount: profiles.filter((p) => p.entityType === "office").length,
-      stateCount: statesSet.size,
-      districtCount: districtsSet.size,
-      totalRatings: published.length,
-      minVotesForRanking: MIN_VOTES_FOR_RANKING,
-    },
-    facets: {
-      states: Array.from(statesSet).sort(),
-      allDistricts: Array.from(new Set(profiles.map((p) => p.district))).sort(),
-      districtsByState,
-    },
-  };
+function sanitizePostgrestSearch(raw: string): string {
+  return raw.replace(/[,()*]/g, " ").trim();
 }
 
 export interface ListProfilesFilter {
@@ -378,21 +358,191 @@ export interface ListProfilesFilter {
 }
 
 export async function listProfiles(filter: ListProfilesFilter = {}) {
-  const { profiles, publishedRatings, source } = await loadActiveDataset();
-  const filteredRatings = publishedRatings.filter((r) =>
-    filter.verifiedOnly ? r.isVerifiedCitizen : true
-  );
-  const globalMean = computeGlobalMean(filteredRatings);
-
-  const q = (filter.q ?? "").trim().toLowerCase();
   const entityType = filter.entityType ?? "all";
   const role = filter.role ?? "all";
   const sort = filter.sort ?? "trending";
   const page = Math.max(1, filter.page ?? 1);
   const limit = Math.min(48, Math.max(1, filter.limit ?? 12));
+  const q = (filter.q ?? "").trim();
 
-  let items = profiles.map((p) => toProfileSummary(p, filteredRatings, globalMean));
+  // ---- FAST SUPABASE PATH: Fetch ONLY 12 rows (not 8,463!) ----
+  if (isSupabaseConfigured()) {
+    const sb = getSupabaseAdmin()!;
+    try {
+      const [meta, publishedRatings] = await Promise.all([
+        getMetaFast(),
+        getPublishedRatingsFast(),
+      ]);
 
+      if (meta) {
+        const filteredRatings = filter.verifiedOnly
+          ? publishedRatings.filter((r) => r.isVerifiedCitizen)
+          : publishedRatings;
+
+        const buildFilteredQuery = (selectCols: string, withCount = false) => {
+          let qb = sb
+            .from("profiles")
+            .select(selectCols, withCount ? { count: "exact" } : undefined);
+          if (entityType !== "all") qb = qb.eq("entity_type", entityType);
+          if (filter.state && filter.state !== "all") qb = qb.eq("state", filter.state);
+          if (filter.district && filter.district !== "all") {
+            qb = qb.eq("district", filter.district);
+          }
+          if (role !== "all") qb = qb.eq("role_category", role);
+          if (filter.cohort && filter.cohort !== "all") {
+            qb = qb.eq("cohort_group", filter.cohort);
+          }
+          if (q) {
+            if (/^\d{6}$/.test(q)) {
+              qb = qb.contains("pin_codes", [q]);
+            } else {
+              const safe = sanitizePostgrestSearch(q);
+              if (safe) {
+                qb = qb.or(
+                  `title.ilike.%${safe}%,district.ilike.%${safe}%,constituency.ilike.%${safe}%,party_or_dept.ilike.%${safe}%,state.ilike.%${safe}%`
+                );
+              }
+            }
+          }
+          return qb;
+        };
+
+        // Rating-based sorting: prioritize profiles that actually have ratings!
+        const wantsRatingSort =
+          sort === "top_rated" || sort === "lowest_rated" || sort === "most_reviewed";
+        const start = (page - 1) * limit;
+
+        if (wantsRatingSort && filteredRatings.length > 0 && !q) {
+          // Only score the profiles that have ratings + fill remainder from SQL
+          const ratedProfileIds = Array.from(new Set(filteredRatings.map((r) => r.profileId)));
+          const [{ count: totalCount }, { data: ratedRows }] = await Promise.all([
+            buildFilteredQuery("id", true).limit(1),
+            buildFilteredQuery(PROFILE_CARD_COLUMNS).in("id", ratedProfileIds.slice(0, 200)),
+          ]);
+          const total = totalCount ?? 0;
+          const totalPages = Math.max(1, Math.ceil(total / limit));
+          const safePage = Math.min(page, totalPages);
+
+          let scored = ((ratedRows as unknown as DbProfileRow[]) ?? []).map((r) =>
+            toProfileSummary(mapDbProfile(r), filteredRatings, meta.globalMean)
+          );
+          scored.sort((a, b) => {
+            if (sort === "top_rated") {
+              if (a.stats.meetsRankingThreshold !== b.stats.meetsRankingThreshold) {
+                return a.stats.meetsRankingThreshold ? -1 : 1;
+              }
+              return (
+                (b.stats.bayesianScore ?? -1) - (a.stats.bayesianScore ?? -1) ||
+                b.stats.ratingCount - a.stats.ratingCount
+              );
+            }
+            if (sort === "lowest_rated") {
+              if (a.stats.meetsRankingThreshold !== b.stats.meetsRankingThreshold) {
+                return a.stats.meetsRankingThreshold ? -1 : 1;
+              }
+              return (
+                (a.stats.bayesianScore ?? 99) - (b.stats.bayesianScore ?? 99) ||
+                b.stats.ratingCount - a.stats.ratingCount
+              );
+            }
+            return b.stats.ratingCount - a.stats.ratingCount;
+          });
+
+          const sliceStart = (safePage - 1) * limit;
+          let pageItems = scored.slice(sliceStart, sliceStart + limit);
+
+          if (pageItems.length < limit) {
+            const need = limit - pageItems.length;
+            const excludeIds = new Set(scored.map((x) => x.id));
+            const { data: extraRows } = await buildFilteredQuery(PROFILE_CARD_COLUMNS)
+              .order("title", { ascending: true })
+              .range(Math.max(0, sliceStart - scored.length), Math.max(0, sliceStart - scored.length) + need + 10);
+            for (const row of (extraRows as unknown as DbProfileRow[]) ?? []) {
+              if (!excludeIds.has(row.id)) {
+                pageItems.push(toProfileSummary(mapDbProfile(row), filteredRatings, meta.globalMean));
+                if (pageItems.length >= limit) break;
+              }
+            }
+          }
+
+          return {
+            items: pageItems,
+            total,
+            page: safePage,
+            limit,
+            totalPages,
+            directoryStats: {
+              ...meta.directoryStats,
+              totalRatings: publishedRatings.length,
+            },
+            facets: meta.facets,
+            dataSource: "supabase" as const,
+          };
+        }
+
+        // Standard blazing-fast SQL pagination (1 query, 12 rows!)
+        let qb = buildFilteredQuery(PROFILE_CARD_COLUMNS, true);
+        if (sort === "record" || sort === "trending") {
+          qb = qb.order("official_record->percentile", { ascending: false, nullsFirst: false });
+        }
+        qb = qb.order("title", { ascending: true }).range(start, start + limit - 1);
+
+        const { data: rows, error, count } = await qb;
+        if (error) throw new Error(error.message);
+
+        const pageRows = (rows as unknown as DbProfileRow[]) ?? [];
+        const profileIds = pageRows.map((r) => r.id);
+        let tenuresMap = new Map<string, DbTenureRow[]>();
+        if (profileIds.length > 0) {
+          const { data: tRows } = await sb
+            .from("tenures")
+            .select("id, profile_id, holder_name, term_label, start_date, end_date, is_current, source_url")
+            .in("profile_id", profileIds);
+          for (const t of (tRows as DbTenureRow[]) ?? []) {
+            const list = tenuresMap.get(t.profile_id);
+            if (list) list.push(t);
+            else tenuresMap.set(t.profile_id, [t]);
+          }
+        }
+
+        const items = pageRows.map((row) =>
+          toProfileSummary(
+            mapDbProfile({ ...row, tenures: tenuresMap.get(row.id) ?? [] }),
+            filteredRatings,
+            meta.globalMean
+          )
+        );
+        const total = count ?? items.length;
+        const totalPages = Math.max(1, Math.ceil(total / limit));
+
+        return {
+          items,
+          total,
+          page: Math.min(page, totalPages),
+          limit,
+          totalPages,
+          directoryStats: {
+            ...meta.directoryStats,
+            totalRatings: publishedRatings.length,
+          },
+          facets: meta.facets,
+          dataSource: "supabase" as const,
+        };
+      }
+    } catch (err) {
+      console.error("[KursiMeter] Fast Supabase listProfiles error:", err);
+    }
+  }
+
+  // ---- LOCAL FALLBACK (offline dev without env vars) ----
+  const store = loadLocalStore();
+  const allPublished = store.ratings.filter(
+    (r) => r.status === "published" && (!filter.verifiedOnly || r.isVerifiedCitizen)
+  );
+  const globalMean = computeGlobalMean(allPublished);
+  const qLower = q.toLowerCase();
+
+  let items = store.profiles.map((p) => toProfileSummary(p, allPublished, globalMean));
   if (entityType !== "all") items = items.filter((p) => p.entityType === entityType);
   if (filter.state && filter.state !== "all") {
     items = items.filter((p) => p.state === filter.state);
@@ -404,22 +554,13 @@ export async function listProfiles(filter: ListProfilesFilter = {}) {
   if (filter.cohort && filter.cohort !== "all") {
     items = items.filter((p) => p.cohortGroup === filter.cohort);
   }
-  if (q) {
-    items = items.filter((p) => {
-      const hay = [
-        p.title,
-        p.subtitle,
-        p.partyOrDept,
-        p.state,
-        p.district,
-        p.constituency ?? "",
-        p.roleCategory,
-        ...p.pinCodes,
-      ]
+  if (qLower) {
+    items = items.filter((p) =>
+      [p.title, p.subtitle, p.partyOrDept, p.state, p.district, p.constituency ?? "", p.roleCategory, ...p.pinCodes]
         .join(" ")
-        .toLowerCase();
-      return hay.includes(q);
-    });
+        .toLowerCase()
+        .includes(qLower)
+    );
   }
 
   items.sort((a, b) => {
@@ -428,40 +569,32 @@ export async function listProfiles(filter: ListProfilesFilter = {}) {
         if (a.stats.meetsRankingThreshold !== b.stats.meetsRankingThreshold) {
           return a.stats.meetsRankingThreshold ? -1 : 1;
         }
-        return (
-          (b.stats.bayesianScore ?? -1) - (a.stats.bayesianScore ?? -1) ||
-          b.stats.ratingCount - a.stats.ratingCount
-        );
+        return (b.stats.bayesianScore ?? -1) - (a.stats.bayesianScore ?? -1) || b.stats.ratingCount - a.stats.ratingCount;
       case "lowest_rated":
         if (a.stats.meetsRankingThreshold !== b.stats.meetsRankingThreshold) {
           return a.stats.meetsRankingThreshold ? -1 : 1;
         }
-        return (
-          (a.stats.bayesianScore ?? 99) - (b.stats.bayesianScore ?? 99) ||
-          b.stats.ratingCount - a.stats.ratingCount
-        );
+        return (a.stats.bayesianScore ?? 99) - (b.stats.bayesianScore ?? 99) || b.stats.ratingCount - a.stats.ratingCount;
       case "most_reviewed":
         return b.stats.ratingCount - a.stats.ratingCount;
       case "record":
-        return (
-          (b.officialRecord.percentile ?? -1) - (a.officialRecord.percentile ?? -1) ||
-          b.stats.ratingCount - a.stats.ratingCount
-        );
-      case "trending":
+        return (b.officialRecord.percentile ?? -1) - (a.officialRecord.percentile ?? -1) || b.stats.ratingCount - a.stats.ratingCount;
       default:
-        return (
-          b.stats.trendingScore - a.stats.trendingScore ||
-          b.stats.ratingCount - a.stats.ratingCount ||
-          (b.officialRecord.percentile ?? -1) - (a.officialRecord.percentile ?? -1)
-        );
+        return b.stats.trendingScore - a.stats.trendingScore || b.stats.ratingCount - a.stats.ratingCount;
     }
   });
 
+  const statesSet = new Set(store.profiles.map((p) => p.state));
+  const districtsSet = new Set(store.profiles.map((p) => `${p.state}:${p.district}`));
+  const districtsByState: Record<string, string[]> = {};
+  for (const p of store.profiles) {
+    if (!districtsByState[p.state]) districtsByState[p.state] = [];
+    if (!districtsByState[p.state].includes(p.district)) districtsByState[p.state].push(p.district);
+  }
   const total = items.length;
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * limit;
-  const { directoryStats, facets } = buildStatsAndFacets(profiles, publishedRatings);
 
   return {
     items: items.slice(start, start + limit),
@@ -469,19 +602,54 @@ export async function listProfiles(filter: ListProfilesFilter = {}) {
     page: safePage,
     limit,
     totalPages,
-    directoryStats,
-    facets,
-    dataSource: source,
+    directoryStats: {
+      totalProfiles: store.profiles.length,
+      mpCount: store.profiles.filter((p) => p.roleCategory === "MP").length,
+      mlaCount: store.profiles.filter((p) => p.roleCategory === "MLA").length,
+      officeCount: store.profiles.filter((p) => p.entityType === "office").length,
+      stateCount: statesSet.size,
+      districtCount: districtsSet.size,
+      totalRatings: allPublished.length,
+      minVotesForRanking: MIN_VOTES_FOR_RANKING,
+    },
+    facets: {
+      states: Array.from(statesSet).sort(),
+      allDistricts: Array.from(new Set(store.profiles.map((p) => p.district))).sort(),
+      districtsByState,
+    },
+    dataSource: "local" as const,
   };
 }
 
 export async function getSearchIndex() {
-  const { profiles } = await loadActiveDataset();
+  if (isSupabaseConfigured()) {
+    const sb = getSupabaseAdmin()!;
+    const { data } = await sb
+      .from("profiles")
+      .select("slug, title, role_category, entity_type, state, district, pin_codes")
+      .order("title", { ascending: true })
+      .limit(1000);
+    return {
+      v: 1,
+      builtAt: new Date().toISOString(),
+      count: data?.length ?? 0,
+      entries: (data ?? []).map((p) => ({
+        slug: p.slug,
+        title: p.title,
+        role: p.role_category,
+        entityType: p.entity_type,
+        state: p.state,
+        district: p.district,
+        pinCodes: p.pin_codes ?? [],
+      })),
+    };
+  }
+  const local = loadLocalStore();
   return {
     v: 1,
     builtAt: new Date().toISOString(),
-    count: profiles.length,
-    entries: profiles.map((p) => ({
+    count: local.profiles.length,
+    entries: local.profiles.map((p) => ({
       slug: p.slug,
       title: p.title,
       role: p.roleCategory,
@@ -503,24 +671,58 @@ export async function getProfileDetail(
     limit?: number;
   } = {}
 ): Promise<ProfileDetail | null> {
-  const { profiles, publishedRatings, source } = await loadActiveDataset();
-  const profile = profiles.find((p) => p.slug === slug);
-  if (!profile) return null;
+  let profile: ProfileRecord | null = null;
+  let profilePublished: CitizenRating[] = [];
+  let globalMean = 2.5;
+  let usingSupabase = false;
 
-  const globalMean = computeGlobalMean(publishedRatings);
-  const summary = toProfileSummary(profile, publishedRatings, globalMean);
+  // ---- FAST SINGLE-ROW SUPABASE LOOKUP ----
+  if (isSupabaseConfigured()) {
+    const sb = getSupabaseAdmin()!;
+    try {
+      const { data: pRow, error } = await sb
+        .from("profiles")
+        .select(`${PROFILE_CARD_COLUMNS}, tenures(*)`)
+        .eq("slug", slug)
+        .maybeSingle();
+
+      if (!error && pRow) {
+        usingSupabase = true;
+        profile = mapDbProfile(pRow as unknown as DbProfileRow);
+        const [{ data: rRows }, meta] = await Promise.all([
+          sb
+            .from("ratings")
+            .select("*")
+            .eq("profile_id", profile.id)
+            .eq("status", "published"),
+          getMetaFast(),
+        ]);
+        profilePublished = ((rRows as DbRatingRow[]) ?? []).map(mapDbRating);
+        globalMean = meta?.globalMean ?? computeGlobalMean(profilePublished);
+      }
+    } catch (err) {
+      console.error("[KursiMeter] Single profile lookup error:", err);
+    }
+  }
+
+  if (!profile) {
+    const local = loadLocalStore();
+    profile = local.profiles.find((p) => p.slug === slug) ?? null;
+    if (!profile) return null;
+    const allPublished = local.ratings.filter((r) => r.status === "published");
+    globalMean = computeGlobalMean(allPublished);
+    profilePublished = allPublished.filter((r) => r.profileId === profile!.id);
+  }
+
+  const summary = toProfileSummary(profile, profilePublished, globalMean);
   const tenureMap = new Map(profile.tenures.map((t) => [t.id, t.termLabel]));
 
-  const profilePublished = publishedRatings.filter((r) => {
-    if (r.profileId !== profile.id) return false;
-    if (options.tenureId && options.tenureId !== "all") {
-      return r.tenureId === options.tenureId;
-    }
-    return true;
-  });
+  const filteredReviews = profilePublished.filter((r) =>
+    options.tenureId && options.tenureId !== "all" ? r.tenureId === options.tenureId : true
+  );
 
   const reviewSort = options.reviewSort ?? "recent";
-  const sorted = [...profilePublished].sort((a, b) => {
+  const sorted = [...filteredReviews].sort((a, b) => {
     switch (reviewSort) {
       case "highest":
         return b.overallScore - a.overallScore;
@@ -528,7 +730,6 @@ export async function getProfileDetail(
         return a.overallScore - b.overallScore;
       case "helpful":
         return b.helpfulCount - a.helpfulCount || b.updatedAt.localeCompare(a.updatedAt);
-      case "recent":
       default:
         return b.updatedAt.localeCompare(a.updatedAt);
     }
@@ -545,7 +746,7 @@ export async function getProfileDetail(
     : undefined;
 
   if (options.voterHash) {
-    if (source === "supabase") {
+    if (usingSupabase) {
       const sb = getSupabaseAdmin()!;
       const ratingIds = sorted.slice(start, start + limit).map((r) => r.id);
       if (ratingIds.length > 0) {
@@ -586,7 +787,7 @@ export async function getProfileDetail(
       if (!mine) {
         mine = local.ratings.find(
           (r) =>
-            r.profileId === profile.id &&
+            r.profileId === profile!.id &&
             r.voterHash === options.voterHash &&
             r.status !== "hidden"
         );
@@ -683,8 +884,7 @@ export async function upsertRating(input: {
         .single();
 
       if (upErr) throw new Error(`Supabase rating upsert failed: ${upErr.message}`);
-      invalidateSupabaseCache();
-      await fetchSupabaseSnapshot(true);
+      invalidateCaches();
       const detail = (await getProfileDetail(input.slug, { voterHash: input.voterHash }))!;
       return {
         rating: mapDbRating(savedRow as DbRatingRow),
@@ -694,7 +894,6 @@ export async function upsertRating(input: {
     }
   }
 
-  // Local fallback
   const store = loadLocalStore();
   const profile = store.profiles.find((p) => p.slug === input.slug);
   if (!profile) return null;
@@ -781,7 +980,7 @@ export async function toggleHelpfulVote(ratingId: string, voterHash: string) {
         isHelpful = true;
       }
       await sb.from("ratings").update({ helpful_count: nextCount }).eq("id", ratingId);
-      invalidateSupabaseCache();
+      invalidateCaches();
       return { ratingId, helpfulCount: nextCount, isHelpful };
     }
   }
@@ -850,7 +1049,7 @@ export async function createReport(input: {
         .from("ratings")
         .update({ flag_count: nextFlags, status: nextStatus })
         .eq("id", input.ratingId);
-      invalidateSupabaseCache();
+      invalidateCaches();
       return { report: { id: inserted.id }, autoHidden };
     }
   }
@@ -1045,7 +1244,7 @@ export async function moderateAction(input: {
           : { status: "hidden" };
       const { error } = await sb.from("ratings").update(update).eq("id", input.id);
       if (error) return false;
-      invalidateSupabaseCache();
+      invalidateCaches();
       return true;
     }
     if (input.kind === "submission") {
