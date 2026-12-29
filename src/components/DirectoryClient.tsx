@@ -29,6 +29,7 @@ import type {
   RoleCategory,
   SortOption,
 } from "@/lib/types";
+import type { NewsSpotlight } from "@/lib/trending-news";
 import { AvatarBadge } from "./AvatarBadge";
 import { MeterGauge } from "./MeterGauge";
 import { ProfileCard } from "./ProfileCard";
@@ -43,7 +44,9 @@ interface DirectoryClientProps {
     states: string[];
     allDistricts: string[];
     districtsByState: Record<string, string[]>;
+    constituenciesByState: Record<string, string[]>;
   };
+  newsSpotlights?: NewsSpotlight[];
 }
 
 const ROLE_TILES: Array<{
@@ -69,6 +72,7 @@ export function DirectoryClient({
   initialTotalPages,
   initialStats,
   initialFacets,
+  newsSpotlights = [],
 }: DirectoryClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -80,6 +84,12 @@ export function DirectoryClient({
   const [stats, setStats] = useState(initialStats);
   const [facets, setFacets] = useState(initialFacets);
   const [loading, setLoading] = useState(false);
+  const [resolvedPin, setResolvedPin] = useState<{
+    pin: string;
+    district: string;
+    state: string;
+    area?: string;
+  } | null>(null);
 
   const [searchInput, setSearchInput] = useState(searchParams.get("q") || "");
   const [query, setQuery] = useState(searchParams.get("q") || "");
@@ -95,16 +105,42 @@ export function DirectoryClient({
     (searchParams.get("sort") as SortOption) || "trending"
   );
 
-  // Featured interactive hero meter preview (falls back to top Official Record MPs when launch votes are 0!)
+  // Featured interactive hero meter preview:
+  // Prioritizes chairs IN THE NEWS today (via live Google News RSS, cached 6h!)
   const featuredPool = useMemo(() => {
-    const rated = initialItems.filter((p) => p.stats.ratingCount >= 5);
-    if (rated.length > 0) return rated.slice(0, 5);
-    return initialItems.slice(0, 5);
-  }, [initialItems]);
+    if (newsSpotlights.length > 0) {
+      return newsSpotlights.map((n) => ({
+        slug: n.slug,
+        title: n.title,
+        roleCategory: (n.roleCategory as RoleCategory) || "MP",
+        entityType: (n.roleCategory === "DM" || n.roleCategory === "GST" || n.roleCategory === "POLICE" || n.roleCategory === "MUNICIPAL" ? "office" : "elected") as EntityType,
+        district: n.district,
+        state: n.state,
+        headline: n.headline,
+        newsUrl: n.newsUrl,
+        bayesianScore: n.bayesianScore,
+        ratingCount: n.ratingCount,
+        tags: [] as Array<{ label: string; sentiment: "positive" | "critical"; count: number }>,
+      }));
+    }
+    return initialItems.slice(0, 5).map((p) => ({
+      slug: p.slug,
+      title: p.title,
+      roleCategory: p.roleCategory,
+      entityType: p.entityType,
+      district: p.district,
+      state: p.state,
+      headline: "",
+      newsUrl: "",
+      bayesianScore: p.stats.bayesianScore,
+      ratingCount: p.stats.ratingCount,
+      tags: p.stats.topTags.slice(0, 2),
+    }));
+  }, [initialItems, newsSpotlights]);
   const [featuredIdx, setFeaturedIdx] = useState(0);
-  const featured = featuredPool[featuredIdx] ?? initialItems[0];
+  const featured = featuredPool[featuredIdx] ?? featuredPool[0];
 
-  // Pulse highlights computed from initial batch
+  // Pulse highlights — never show misleading "0 votes" as "Most Active Chair"!
   const pulse = useMemo(() => {
     const ranked = initialItems.filter((p) => p.stats.meetsRankingThreshold);
     const highest = [...ranked].sort(
@@ -113,16 +149,25 @@ export function DirectoryClient({
     const lowest = [...ranked].sort(
       (a, b) => (a.stats.bayesianScore ?? 99) - (b.stats.bayesianScore ?? 99)
     )[0];
-    const active = [...initialItems].sort(
-      (a, b) => b.stats.ratingCount - a.stats.ratingCount
-    )[0];
-    return { highest, lowest, active };
+    const mostActive = [...initialItems]
+      .filter((p) => p.stats.ratingCount > 0)
+      .sort((a, b) => b.stats.ratingCount - a.stats.ratingCount)[0];
+    const topRecord = [...initialItems]
+      .filter((p) => p.officialRecord.percentile !== null)
+      .sort((a, b) => (b.officialRecord.percentile ?? 0) - (a.officialRecord.percentile ?? 0))[0];
+    return { highest, lowest, mostActive, topRecord };
   }, [initialItems]);
 
   const availableDistricts =
     stateFilter !== "all"
       ? facets.districtsByState[stateFilter] ?? []
       : facets.allDistricts;
+  const availableConstituencies =
+    stateFilter !== "all"
+      ? (facets.constituenciesByState?.[stateFilter] ?? []).filter(
+          (c) => !availableDistricts.includes(c)
+        )
+      : [];
 
   async function fetchDirectory(next: {
     q: string;
@@ -147,6 +192,7 @@ export function DirectoryClient({
     router.replace(urlQuery ? `/?${urlQuery}` : "/", { scroll: false });
 
     params.set("limit", "12");
+    params.set("includeMeta", "0");
     try {
       const res = await fetch(`/api/profiles?${params.toString()}`, {
         cache: "no-store",
@@ -157,8 +203,9 @@ export function DirectoryClient({
       setTotal(data.total);
       setPage(data.page);
       setTotalPages(data.totalPages);
-      setStats(data.directoryStats);
-      setFacets(data.facets);
+      if (data.directoryStats) setStats(data.directoryStats);
+      if (data.facets) setFacets(data.facets);
+      setResolvedPin(data.resolvedPin ?? null);
     } finally {
       setLoading(false);
     }
@@ -287,9 +334,10 @@ export function DirectoryClient({
               )}
               <button
                 type="submit"
-                className="shrink-0 rounded-xl bg-[#d9480f] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#c2410c]"
+                disabled={loading}
+                className="shrink-0 rounded-xl bg-[#d9480f] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#c2410c] disabled:opacity-70"
               >
-                Find Chair
+                {loading ? "Searching..." : "Find Chair"}
               </button>
             </form>
 
@@ -348,8 +396,10 @@ export function DirectoryClient({
           {featured && (
             <div className="rounded-3xl border-2 border-[#171614] bg-white p-6 shadow-[8px_8px_0_#171614] dark:border-stone-700 dark:bg-[#1a1b18] dark:shadow-[8px_8px_0_#d9480f]">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-widest text-stone-400">
-                  Live Meter Preview · {featuredIdx + 1}/{featuredPool.length}
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-[#d9480f]">
+                  <span className="h-2 w-2 rounded-full bg-[#d9480f]" />
+                  {featured.headline ? "In the News" : "Spotlight Chair"} · {featuredIdx + 1}/
+                  {featuredPool.length}
                 </span>
                 <div className="flex gap-1">
                   <button
@@ -393,29 +443,44 @@ export function DirectoryClient({
                 </p>
 
                 <div className="my-4">
-                  <MeterGauge score={featured.stats.bayesianScore} size="lg" />
+                  <MeterGauge score={featured.bayesianScore} size="lg" />
                 </div>
 
-                <div className="flex flex-wrap justify-center gap-1.5">
-                  {featured.stats.topTags.slice(0, 2).map((t) => (
-                    <span
-                      key={t.label}
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                        t.sentiment === "positive"
-                          ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
-                          : "bg-rose-50 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300"
-                      }`}
-                    >
-                      {t.label} ({t.count})
-                    </span>
-                  ))}
-                </div>
+                {featured.headline && (
+                  <a
+                    href={featured.newsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mb-3 line-clamp-2 rounded-xl border border-[#ece6db] bg-[#faf8f4] px-3 py-2 text-[11px] font-medium leading-snug text-stone-700 hover:border-[#d9480f]/50 hover:text-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-300"
+                  >
+                    &ldquo;{featured.headline}&rdquo;
+                  </a>
+                )}
+
+                {featured.tags.length > 0 && (
+                  <div className="flex flex-wrap justify-center gap-1.5">
+                    {featured.tags.map((t) => (
+                      <span
+                        key={t.label}
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          t.sentiment === "positive"
+                            ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
+                            : "bg-rose-50 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300"
+                        }`}
+                      >
+                        {t.label} ({t.count})
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 <Link
                   href={`/profile/${featured.slug}`}
-                  className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#171614] py-2.5 text-xs font-extrabold text-white transition hover:bg-[#d9480f] dark:bg-[#d9480f] dark:hover:bg-[#c2410c]"
+                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#171614] py-2.5 text-xs font-extrabold text-white transition hover:bg-[#d9480f] dark:bg-[#d9480f] dark:hover:bg-[#c2410c]"
                 >
-                  Open Scorecard &amp; Rate ({featured.stats.ratingCount} votes)
+                  {featured.ratingCount > 0
+                    ? `Open Scorecard & Rate (${featured.ratingCount} votes)`
+                    : "Be First to Rate This Chair"}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
@@ -425,55 +490,135 @@ export function DirectoryClient({
       </section>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        {/* 3-Card CIVIC PULSE Spotlight Band */}
+        {/* 3-Card CIVIC PULSE Spotlight Band (honest even before votes grow!) */}
         <section className="grid gap-3 md:grid-cols-3">
-          {[
-            {
-              label: "Highest Rated Right Now",
-              accent: "text-emerald-700 dark:text-emerald-400",
-              icon: Trophy,
-              profile: pulse.highest,
-            },
-            {
-              label: "Needs Most Attention",
-              accent: "text-rose-700 dark:text-rose-400",
-              icon: TrendingDown,
-              profile: pulse.lowest,
-            },
-            {
-              label: "Most Active Chair",
-              accent: "text-[#d9480f] dark:text-orange-400",
-              icon: Flame,
-              profile: pulse.active,
-            },
-          ].map(
-            (card) =>
-              card.profile && (
-                <Link
-                  key={card.label}
-                  href={`/profile/${card.profile.slug}`}
-                  className="group flex items-center justify-between gap-3 rounded-2xl border border-[#e6dfd3] bg-white px-4 py-3.5 transition hover:border-[#d9480f]/60 dark:border-[#2d2e29] dark:bg-[#1a1b18]"
-                >
-                  <div className="min-w-0">
-                    <div
-                      className={`inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider ${card.accent}`}
-                    >
-                      <card.icon className="h-3.5 w-3.5" />
-                      {card.label}
-                    </div>
-                    <div className="mt-1 truncate text-sm font-bold text-[#171614] group-hover:text-[#d9480f] dark:text-white">
-                      {card.profile.title}
-                    </div>
-                    <div className="text-[11px] text-stone-400">
-                      {ROLE_META[card.profile.roleCategory].shortLabel} ·{" "}
-                      {card.profile.district} · {card.profile.stats.ratingCount} votes
-                    </div>
+          {pulse.highest ? (
+            <Link
+              href={`/profile/${pulse.highest.slug}`}
+              className="group flex items-center justify-between gap-3 rounded-2xl border border-[#e6dfd3] bg-white px-4 py-3.5 transition hover:border-[#d9480f]/60 dark:border-[#2d2e29] dark:bg-[#1a1b18]"
+            >
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  <Trophy className="h-3.5 w-3.5" /> Highest Rated Chair
+                </div>
+                <div className="mt-1 truncate text-sm font-bold text-[#171614] group-hover:text-[#d9480f] dark:text-white">
+                  {pulse.highest.title}
+                </div>
+                <div className="text-[11px] text-stone-400">
+                  {ROLE_META[pulse.highest.roleCategory].shortLabel} · {pulse.highest.district} ·{" "}
+                  {pulse.highest.stats.ratingCount} votes
+                </div>
+              </div>
+              <div className="shrink-0 rounded-xl bg-[#f6f2ea] px-2.5 py-1.5 text-lg font-extrabold tabular-nums text-[#171614] dark:bg-[#111210] dark:text-white">
+                {pulse.highest.stats.bayesianScore?.toFixed(1) ?? "—"}
+              </div>
+            </Link>
+          ) : (
+            pulse.topRecord && (
+              <Link
+                href={`/profile/${pulse.topRecord.slug}`}
+                className="group flex items-center justify-between gap-3 rounded-2xl border border-[#e6dfd3] bg-white px-4 py-3.5 transition hover:border-[#0f766e]/60 dark:border-[#2d2e29] dark:bg-[#1a1b18]"
+              >
+                <div className="min-w-0">
+                  <div className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-[#0f766e] dark:text-teal-400">
+                    <Trophy className="h-3.5 w-3.5" /> Top Official Record
                   </div>
-                  <div className="shrink-0 rounded-xl bg-[#f6f2ea] px-2.5 py-1.5 text-lg font-extrabold tabular-nums text-[#171614] dark:bg-[#111210] dark:text-white">
-                    {card.profile.stats.bayesianScore?.toFixed(1) ?? "—"}
+                  <div className="mt-1 truncate text-sm font-bold text-[#171614] group-hover:text-[#0f766e] dark:text-white">
+                    {pulse.topRecord.title}
                   </div>
-                </Link>
-              )
+                  <div className="text-[11px] text-stone-400">
+                    Digital Sansad · {pulse.topRecord.district}, {pulse.topRecord.state}
+                  </div>
+                </div>
+                <div className="shrink-0 rounded-xl bg-teal-50 px-2.5 py-1.5 text-xs font-extrabold text-teal-800 dark:bg-teal-500/15 dark:text-teal-300">
+                  Top {Math.max(1, 100 - (pulse.topRecord.officialRecord.percentile ?? 0))}%
+                </div>
+              </Link>
+            )
+          )}
+
+          {pulse.mostActive ? (
+            <Link
+              href={`/profile/${pulse.mostActive.slug}`}
+              className="group flex items-center justify-between gap-3 rounded-2xl border border-[#e6dfd3] bg-white px-4 py-3.5 transition hover:border-[#d9480f]/60 dark:border-[#2d2e29] dark:bg-[#1a1b18]"
+            >
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-[#d9480f] dark:text-orange-400">
+                  <Flame className="h-3.5 w-3.5" /> Most Active Chair
+                </div>
+                <div className="mt-1 truncate text-sm font-bold text-[#171614] group-hover:text-[#d9480f] dark:text-white">
+                  {pulse.mostActive.title}
+                </div>
+                <div className="text-[11px] text-stone-400">
+                  {ROLE_META[pulse.mostActive.roleCategory].shortLabel} ·{" "}
+                  {pulse.mostActive.district} · {pulse.mostActive.stats.ratingCount} votes
+                </div>
+              </div>
+              <div className="shrink-0 rounded-xl bg-[#f6f2ea] px-2.5 py-1.5 text-lg font-extrabold tabular-nums text-[#171614] dark:bg-[#111210] dark:text-white">
+                {pulse.mostActive.stats.bayesianScore?.toFixed(1) ?? "—"}
+              </div>
+            </Link>
+          ) : (
+            <Link
+              href="/?role=GST"
+              className="group flex items-center justify-between gap-3 rounded-2xl border border-[#e6dfd3] bg-white px-4 py-3.5 transition hover:border-[#d9480f]/60 dark:border-[#2d2e29] dark:bg-[#1a1b18]"
+            >
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-[#d9480f] dark:text-orange-400">
+                  <Flame className="h-3.5 w-3.5" /> Rate Local Babus Too
+                </div>
+                <div className="mt-1 truncate text-sm font-bold text-[#171614] group-hover:text-[#d9480f] dark:text-white">
+                  GST, DM, Police &amp; Municipal Offices
+                </div>
+                <div className="text-[11px] text-stone-400">
+                  {stats.officeCount.toLocaleString("en-IN")} permanent offices across India
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-[#d9480f]" />
+            </Link>
+          )}
+
+          {pulse.lowest ? (
+            <Link
+              href={`/profile/${pulse.lowest.slug}`}
+              className="group flex items-center justify-between gap-3 rounded-2xl border border-[#e6dfd3] bg-white px-4 py-3.5 transition hover:border-[#d9480f]/60 dark:border-[#2d2e29] dark:bg-[#1a1b18]"
+            >
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+                  <TrendingDown className="h-3.5 w-3.5" /> Needs Most Attention
+                </div>
+                <div className="mt-1 truncate text-sm font-bold text-[#171614] group-hover:text-[#d9480f] dark:text-white">
+                  {pulse.lowest.title}
+                </div>
+                <div className="text-[11px] text-stone-400">
+                  {ROLE_META[pulse.lowest.roleCategory].shortLabel} · {pulse.lowest.district} ·{" "}
+                  {pulse.lowest.stats.ratingCount} votes
+                </div>
+              </div>
+              <div className="shrink-0 rounded-xl bg-[#f6f2ea] px-2.5 py-1.5 text-lg font-extrabold tabular-nums text-[#171614] dark:bg-[#111210] dark:text-white">
+                {pulse.lowest.stats.bayesianScore?.toFixed(1) ?? "—"}
+              </div>
+            </Link>
+          ) : (
+            <Link
+              href={newsSpotlights[0] ? `/profile/${newsSpotlights[0].slug}` : "/who"}
+              className="group flex items-center justify-between gap-3 rounded-2xl border border-[#e6dfd3] bg-white px-4 py-3.5 transition hover:border-[#d9480f]/60 dark:border-[#2d2e29] dark:bg-[#1a1b18]"
+            >
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+                  <TrendingDown className="h-3.5 w-3.5" /> Trending in News
+                </div>
+                <div className="mt-1 truncate text-sm font-bold text-[#171614] group-hover:text-[#d9480f] dark:text-white">
+                  {newsSpotlights[0]?.title ?? "Find Who's Responsible"}
+                </div>
+                <div className="text-[11px] text-stone-400">
+                  {newsSpotlights[0]
+                    ? `${newsSpotlights[0].district}, ${newsSpotlights[0].state} · Tap to rate`
+                    : "Pick your civic issue & escalation chain"}
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-rose-600" />
+            </Link>
           )}
         </section>
 
@@ -559,17 +704,32 @@ export function DirectoryClient({
             </select>
 
             <select
-              aria-label="Filter by district"
+              aria-label="Filter by district or constituency"
               value={districtFilter}
               onChange={(e) => applyFilter({ district: e.target.value, page: 1 })}
               className="rounded-xl border border-[#e0d8cb] bg-[#faf8f4] px-3 py-1.5 text-xs font-semibold text-[#171614] outline-none focus:border-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-100"
             >
-              <option value="all">All Districts</option>
-              {availableDistricts.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
+              <option value="all">
+                {stateFilter !== "all"
+                  ? "All Districts & Constituencies"
+                  : "All Districts"}
+              </option>
+              <optgroup label="Districts">
+                {availableDistricts.map((d) => (
+                  <option key={`d-${d}`} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </optgroup>
+              {availableConstituencies.length > 0 && (
+                <optgroup label="Constituencies">
+                  {availableConstituencies.map((c) => (
+                    <option key={`c-${c}`} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
 
             <select
@@ -587,6 +747,11 @@ export function DirectoryClient({
           </div>
 
           <div className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+            {resolvedPin && (
+              <span className="mr-2 inline-flex items-center rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-800 dark:bg-teal-500/15 dark:text-teal-300">
+                PIN {resolvedPin.pin} → {resolvedPin.district}, {resolvedPin.state}
+              </span>
+            )}
             Showing <strong className="text-[#171614] dark:text-white">{total}</strong>{" "}
             {total === 1 ? "report card" : "report cards"}
           </div>
@@ -643,6 +808,51 @@ export function DirectoryClient({
             </button>
           </div>
         )}
+
+        {/* Helpful Action Banners */}
+        <section className="mt-12 grid gap-4 md:grid-cols-2">
+          <Link
+            href="/who"
+            className="group flex items-center justify-between gap-4 rounded-2xl border-2 border-[#d9480f]/30 bg-orange-50/80 p-5 transition hover:-translate-y-0.5 hover:border-[#d9480f] hover:shadow-md dark:border-orange-500/30 dark:bg-orange-500/10"
+          >
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#d9480f] text-white shadow-xs">
+                <Compass className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-display text-lg font-bold text-[#171614] dark:text-white">
+                  Facing a problem? Find who&apos;s responsible
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-stone-600 dark:text-stone-300">
+                  Pick your issue to see which office is in charge, how to complain, and how
+                  to escalate step by step.
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-5 w-5 shrink-0 text-[#d9480f] transition-transform group-hover:translate-x-1" />
+          </Link>
+
+          <Link
+            href="/for-leaders"
+            className="group flex items-center justify-between gap-4 rounded-2xl border-2 border-teal-700/25 bg-teal-50/80 p-5 transition hover:-translate-y-0.5 hover:border-teal-700 hover:shadow-md dark:border-teal-500/30 dark:bg-teal-950/30"
+          >
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0f766e] text-white shadow-xs">
+                <Shield className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-display text-lg font-bold text-[#171614] dark:text-white">
+                  How to be an accountable leader
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-stone-600 dark:text-stone-300">
+                  A guide for MPs, MLAs &amp; district offices on transparency, public trust,
+                  and verified clarifications.
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-5 w-5 shrink-0 text-[#0f766e] transition-transform group-hover:translate-x-1 dark:text-teal-400" />
+          </Link>
+        </section>
       </div>
     </div>
   );

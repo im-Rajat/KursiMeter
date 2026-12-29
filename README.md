@@ -11,7 +11,7 @@
 
 **Docs:** [Architecture & Plan](./docs/PLAN.md) · **Vercel / Supabase / Cloudflare guide:** [docs/INFRASTRUCTURE.md](./docs/INFRASTRUCTURE.md)
 
-## How to Explain KursiMeter in 60 Seconds
+## What exactly KursiMeter is?
 
 > *"I built **KursiMeter** so anyone in India can check and rate the public office they actually deal with — whether that's their MP, MLA, DM, GST office, Police, or Municipal Corporation. It runs completely free (₹0/month) using Next.js, TypeScript, Tailwind CSS, Supabase Postgres, Cloudflare Turnstile, and Vercel. Unlike other rating sites, it keeps **official facts** (Digital Sansad attendance, questions, debates, and Election Commission affidavits) completely separate from **citizen opinion scores (0.0–5.0)**, tracks **officer tenures** so transfers never erase history, prevents bots and vote manipulation with **Turnstile + salted hashes + Bayesian math**, and lets people download clean report cards to share on WhatsApp or X."*
 

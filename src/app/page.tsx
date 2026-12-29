@@ -1,5 +1,6 @@
 import React, { Suspense } from "react";
 import { listProfiles } from "@/lib/repository";
+import { getInTheNewsSpotlights } from "@/lib/trending-news";
 import { DirectoryClient } from "@/components/DirectoryClient";
 import type { EntityType, RoleCategory, SortOption } from "@/lib/types";
 
@@ -22,16 +23,19 @@ export default async function HomePage({
   const sort = (typeof sp.sort === "string" ? sp.sort : "trending") as SortOption;
   const page = typeof sp.page === "string" ? Number.parseInt(sp.page, 10) || 1 : 1;
 
-  const initial = await listProfiles({
-    q,
-    entityType,
-    state,
-    district,
-    role,
-    sort,
-    page,
-    limit: 12,
-  });
+  const [initial, newsSpotlights] = await Promise.all([
+    listProfiles({
+      q,
+      entityType,
+      state,
+      district,
+      role,
+      sort,
+      page,
+      limit: 12,
+    }),
+    getInTheNewsSpotlights(),
+  ]);
 
   return (
     <Suspense fallback={<div className="p-12 text-center text-sm text-slate-500">Loading directory…</div>}>
@@ -40,8 +44,27 @@ export default async function HomePage({
         initialTotal={initial.total}
         initialPage={initial.page}
         initialTotalPages={initial.totalPages}
-        initialStats={initial.directoryStats}
-        initialFacets={initial.facets}
+        initialStats={
+          initial.directoryStats ?? {
+            totalProfiles: initial.total,
+            mpCount: 0,
+            mlaCount: 0,
+            officeCount: 0,
+            stateCount: 0,
+            districtCount: 0,
+            totalRatings: 0,
+            minVotesForRanking: 5,
+          }
+        }
+        initialFacets={
+          initial.facets ?? {
+            states: [],
+            allDistricts: [],
+            districtsByState: {},
+            constituenciesByState: {},
+          }
+        }
+        newsSpotlights={newsSpotlights}
       />
     </Suspense>
   );

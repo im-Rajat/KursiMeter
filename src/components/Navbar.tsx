@@ -10,9 +10,11 @@ import { APP_NAME } from "@/lib/constants";
 const NAV_LINKS = [
   { href: "/", label: "Explore" },
   { href: "/compare", label: "Compare" },
-  { href: "/who", label: "Who Fixes It?" },
-  { href: "/guidelines", label: "Methodology" },
-  { href: "/moderation", label: "Moderate" },
+  { href: "/who", label: "Roles" },
+  { href: "/rights", label: "Rights" },
+  { href: "/guides", label: "Guides" },
+  { href: "/hierarchy", label: "Structure" },
+  { href: "/elections", label: "Elections" },
 ];
 
 export function Navbar() {

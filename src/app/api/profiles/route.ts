@@ -41,6 +41,7 @@ export async function GET(req: NextRequest) {
     page,
     limit,
     verifiedOnly: sp.get("verifiedOnly") === "1",
+    includeMeta: sp.get("includeMeta") !== "0",
   });
 
   return NextResponse.json(result, {
