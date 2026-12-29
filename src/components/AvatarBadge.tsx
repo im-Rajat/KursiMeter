@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   Building2,
   Landmark,
@@ -15,20 +15,20 @@ interface AvatarBadgeProps {
   entityType: EntityType;
   roleCategory: RoleCategory;
   size?: "sm" | "md" | "lg";
+  photoUrl?: string | null;
 }
 
-// Tasteful editorial palette — deterministic per name so "RG" always gets the same color
 const PALETTES = [
-  "bg-[#d9480f] text-white",     // vermilion
-  "bg-[#0f766e] text-white",     // forest teal
-  "bg-[#171614] text-[#f6f2ea]", // ink black
-  "bg-[#1d4ed8] text-white",     // deep cobalt
-  "bg-[#15803d] text-white",     // deep forest
-  "bg-[#9a3412] text-white",     // terracotta
-  "bg-[#3730a3] text-white",     // indigo ink
-  "bg-[#6b21a8] text-white",     // plum
-  "bg-[#0369a1] text-white",     // slate ocean
-  "bg-[#a16207] text-white",     // deep ochre
+  "bg-[#d9480f] text-white",
+  "bg-[#0f766e] text-white",
+  "bg-[#171614] text-[#f6f2ea]",
+  "bg-[#1d4ed8] text-white",
+  "bg-[#15803d] text-white",
+  "bg-[#9a3412] text-white",
+  "bg-[#3730a3] text-white",
+  "bg-[#6b21a8] text-white",
+  "bg-[#0369a1] text-white",
+  "bg-[#a16207] text-white",
 ];
 
 export function getInitials(title: string): string {
@@ -56,15 +56,18 @@ export function AvatarBadge({
   entityType,
   roleCategory,
   size = "md",
+  photoUrl,
 }: AvatarBadgeProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+
   const sizeClass =
     size === "sm"
       ? "h-9 w-9 text-xs"
       : size === "lg"
-        ? "h-14 w-14 text-lg"
+        ? "h-16 w-16 text-xl"
         : "h-11 w-11 text-sm";
 
-  const iconClass = size === "sm" ? "h-4 w-4" : size === "lg" ? "h-6 w-6" : "h-5 w-5";
+  const iconClass = size === "sm" ? "h-4 w-4" : size === "lg" ? "h-7 w-7" : "h-5 w-5";
 
   if (entityType === "office") {
     const officeStyle =
@@ -96,6 +99,20 @@ export function AvatarBadge({
       >
         <Icon className={iconClass} />
       </div>
+    );
+  }
+
+  // Show real CC-licensed Wikimedia portrait when available, with seamless fallback to RG/NM initials!
+  if (photoUrl && !imgFailed) {
+    return (
+      <img
+        src={photoUrl}
+        alt={title}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setImgFailed(true)}
+        className={`shrink-0 rounded-full object-cover object-top shadow-xs ring-2 ring-white dark:ring-[#1a1b18] ${sizeClass}`}
+      />
     );
   }
 

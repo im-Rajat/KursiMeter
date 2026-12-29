@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -44,6 +44,79 @@ export function ProfileDetailClient({ initialProfile }: { initialProfile: Profil
   const [reportReason, setReportReason] = useState<ReportReason>("spam");
   const [reportNotes, setReportNotes] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
+
+  // On-demand lazy-loaded extras (0 MB stored in Supabase!)
+  const [extras, setExtras] = useState<{
+    bio: string | null;
+    photoUrl: string | null;
+    photoLicense: string | null;
+    cagReports: Array<{
+      report_no?: string;
+      year?: number;
+      title: string;
+      source_url?: string;
+      as_of?: string;
+    }>;
+    caseDetail: {
+      declared_total?: number;
+      charges?: Array<{
+        count?: number;
+        law?: string;
+        section?: string;
+        description?: string;
+      }>;
+      cases?: Array<{
+        status_label?: string;
+        court?: string;
+        fir_no?: string;
+        case_no?: string;
+        law?: string;
+        sections?: string;
+        other_sections?: string;
+        charges_framed?: string;
+        appeal_filed?: string;
+      }>;
+      source_url?: string;
+      source_name?: string;
+      as_of?: string;
+    } | null;
+  } | null>(null);
+  const [casesOpen, setCasesOpen] = useState(false);
+  const [casesLoading, setCasesLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/profiles/${encodeURIComponent(profile.slug)}/extra`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && data) setExtras(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [profile.slug]);
+
+  async function loadCasesOnDemand() {
+    if (casesOpen) {
+      setCasesOpen(false);
+      return;
+    }
+    setCasesOpen(true);
+    if (extras?.caseDetail) return;
+    setCasesLoading(true);
+    try {
+      const res = await fetch(
+        `/api/profiles/${encodeURIComponent(profile.slug)}/extra?cases=1`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setExtras(data);
+      }
+    } finally {
+      setCasesLoading(false);
+    }
+  }
 
   const { isComparing, toggleCompare, openSuggest, showToast } = useApp();
   const role = ROLE_META[profile.roleCategory];
@@ -168,6 +241,7 @@ export function ProfileDetailClient({ initialProfile }: { initialProfile: Profil
                   title={profile.title}
                   entityType={profile.entityType}
                   roleCategory={profile.roleCategory}
+                  photoUrl={extras?.photoUrl}
                   size="lg"
                 />
                 <div className="min-w-0">
@@ -405,18 +479,203 @@ export function ProfileDetailClient({ initialProfile }: { initialProfile: Profil
 
               {typeof profile.officialRecord.declaredCasesCount === "number" &&
                 profile.officialRecord.declaredCasesCount > 0 && (
-                  <div className="mt-4 flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                    <Scale className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-                    <div>
-                      <strong>
-                        {profile.officialRecord.declaredCasesCount} declared pending{" "}
-                        {profile.officialRecord.declaredCasesCount === 1 ? "case" : "cases"}
-                      </strong>{" "}
-                      — {profile.officialRecord.declaredCasesNote}
+                  <div className="mt-4 space-y-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                      <div className="flex items-start gap-2">
+                        <Scale className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+                        <div>
+                          <strong>
+                            {profile.officialRecord.declaredCasesCount} declared pending{" "}
+                            {profile.officialRecord.declaredCasesCount === 1 ? "case" : "cases"}
+                          </strong>{" "}
+                          — {profile.officialRecord.declaredCasesNote}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={loadCasesOnDemand}
+                        className="shrink-0 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-[#171614] hover:border-[#d9480f] hover:text-[#d9480f] dark:border-stone-600 dark:bg-[#1a1b18] dark:text-white"
+                      >
+                        {casesOpen ? "Hide case details" : "See case-by-case detail"}
+                      </button>
                     </div>
+
+                    {casesOpen && (
+                      <div className="rounded-xl border border-stone-200 bg-[#faf8f4] p-4 text-xs dark:border-stone-700 dark:bg-[#141512]">
+                        {casesLoading ? (
+                          <p className="text-stone-500">Loading affidavit case details…</p>
+                        ) : !extras?.caseDetail ? (
+                          <p className="text-stone-500">
+                            Detailed case rows are not available for this profile yet.
+                          </p>
+                        ) : (
+                          <div className="space-y-4">
+                            {extras.caseDetail.charges && extras.caseDetail.charges.length > 0 && (
+                              <div>
+                                <div className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-stone-400">
+                                  Charges Declared, By Law Section
+                                </div>
+                                <div className="space-y-1.5">
+                                  {extras.caseDetail.charges.slice(0, 8).map((ch, idx) => (
+                                    <div
+                                      key={idx}
+                                      className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-1.5 ring-1 ring-stone-200/70 dark:bg-[#1a1b18] dark:ring-stone-800"
+                                    >
+                                      <span className="text-stone-700 dark:text-stone-200">
+                                        <strong className="mr-1.5 text-[#d9480f]">
+                                          {ch.count ?? 1}×
+                                        </strong>
+                                        {ch.description}
+                                      </span>
+                                      <span className="shrink-0 font-mono text-[10px] font-bold text-stone-500">
+                                        {ch.law} {ch.section}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {extras.caseDetail.cases && extras.caseDetail.cases.length > 0 && (
+                              <div className="space-y-2.5">
+                                <div className="text-[10px] font-extrabold uppercase tracking-wider text-stone-400">
+                                  Case-by-Case Detail (Pending ≠ Conviction)
+                                </div>
+                                {extras.caseDetail.cases.slice(0, 10).map((cs, i) => (
+                                  <div
+                                    key={i}
+                                    className="rounded-xl bg-white p-3 ring-1 ring-stone-200 dark:bg-[#1a1b18] dark:ring-stone-800"
+                                  >
+                                    <div className="mb-1.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+                                      {cs.status_label || "Pending"}
+                                    </div>
+                                    <dl className="grid gap-1 text-[11px] sm:grid-cols-2">
+                                      {cs.court && (
+                                        <div>
+                                          <dt className="text-stone-400">Court</dt>
+                                          <dd className="font-medium text-stone-800 dark:text-stone-200">
+                                            {cs.court}
+                                          </dd>
+                                        </div>
+                                      )}
+                                      {cs.fir_no && (
+                                        <div>
+                                          <dt className="text-stone-400">FIR No.</dt>
+                                          <dd className="font-medium text-stone-800 dark:text-stone-200">
+                                            {cs.fir_no}
+                                          </dd>
+                                        </div>
+                                      )}
+                                      {cs.case_no && (
+                                        <div>
+                                          <dt className="text-stone-400">Case No.</dt>
+                                          <dd className="font-medium text-stone-800 dark:text-stone-200">
+                                            {cs.case_no}
+                                          </dd>
+                                        </div>
+                                      )}
+                                      {cs.sections && (
+                                        <div>
+                                          <dt className="text-stone-400">Sections</dt>
+                                          <dd className="font-mono font-bold text-stone-800 dark:text-stone-200">
+                                            {cs.law} {cs.sections}
+                                          </dd>
+                                        </div>
+                                      )}
+                                      {cs.charges_framed && (
+                                        <div>
+                                          <dt className="text-stone-400">Charges Framed</dt>
+                                          <dd className="font-medium text-stone-800 dark:text-stone-200">
+                                            {cs.charges_framed}
+                                          </dd>
+                                        </div>
+                                      )}
+                                      {cs.appeal_filed && (
+                                        <div>
+                                          <dt className="text-stone-400">Appeal Filed</dt>
+                                          <dd className="font-medium text-stone-800 dark:text-stone-200">
+                                            {cs.appeal_filed}
+                                          </dd>
+                                        </div>
+                                      )}
+                                    </dl>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {extras.caseDetail.source_url && (
+                              <a
+                                href={extras.caseDetail.source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 underline dark:text-teal-300"
+                              >
+                                Source: {extras.caseDetail.source_name || "Affidavit"}
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
             </section>
+
+            {/* Lazy-Loaded About Bio + Photo Attribution */}
+            {extras?.bio && (
+              <section className="rounded-2xl border border-[#e6dfd3] bg-white p-5 shadow-xs dark:border-[#2d2e29] dark:bg-[#1a1b18]">
+                <h2 className="font-display text-lg font-bold text-[#171614] dark:text-white">
+                  About
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-stone-600 dark:text-stone-300">
+                  {extras.bio}
+                </p>
+                {extras.photoLicense && (
+                  <p className="mt-2 text-[10px] text-stone-400">
+                    Portrait photo license: {extras.photoLicense}
+                  </p>
+                )}
+              </section>
+            )}
+
+            {/* Lazy-Loaded CAG Audit & Oversight Reports */}
+            {extras && extras.cagReports.length > 0 && (
+              <section className="rounded-2xl border border-teal-200 bg-teal-50/50 p-5 dark:border-teal-500/30 dark:bg-teal-950/20">
+                <h2 className="text-sm font-extrabold text-teal-950 dark:text-teal-200">
+                  Audit &amp; Oversight (CAG Reports · {profile.roleCategory === "MP" ? "Union" : profile.state})
+                </h2>
+                <p className="mt-0.5 text-[11px] text-teal-800/80 dark:text-teal-300/80">
+                  Official Comptroller and Auditor General reports audit the government, not
+                  an individual person.
+                </p>
+                <div className="mt-3 space-y-2.5">
+                  {extras.cagReports.map((rep, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl bg-white p-3 text-xs ring-1 ring-teal-200/70 dark:bg-[#1a1b18] dark:ring-teal-800/50"
+                    >
+                      <div className="font-bold text-[#171614] dark:text-white">{rep.title}</div>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-stone-500">
+                        <span>{rep.report_no || rep.year}</span>
+                        {rep.as_of && <span>· Period {rep.as_of}</span>}
+                        {rep.source_url && (
+                          <a
+                            href={rep.source_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-bold text-[#d9480f] hover:underline"
+                          >
+                            Read PDF <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {/* Rating Breakdown (0★–5★ Histogram) + Sub-Criteria */}
             <section className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs md:grid-cols-2 dark:border-slate-800 dark:bg-[#111a2b]">
