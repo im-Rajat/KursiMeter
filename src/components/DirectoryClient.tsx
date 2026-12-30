@@ -33,6 +33,7 @@ import type { NewsSpotlight } from "@/lib/trending-news";
 import { AvatarBadge } from "./AvatarBadge";
 import { MeterGauge } from "./MeterGauge";
 import { ProfileCard } from "./ProfileCard";
+import { QuickRateStrip } from "./QuickRateStrip";
 
 interface DirectoryClientProps {
   initialItems: ProfileSummary[];
@@ -434,12 +435,29 @@ export function DirectoryClient({
                 </strong>{" "}
                 Chairs
               </span>
-              <span>
-                <strong className="text-sm font-extrabold text-[#171614] dark:text-white">
-                  {stats.totalRatings.toLocaleString("en-IN")}
-                </strong>{" "}
-                Citizen Votes
-              </span>
+              {stats.totalRatings >= 50 ? (
+                <span>
+                  <strong className="text-sm font-extrabold text-[#171614] dark:text-white">
+                    {stats.totalRatings.toLocaleString("en-IN")}
+                  </strong>{" "}
+                  Citizen Votes
+                </span>
+              ) : (
+                <span>
+                  <strong className="text-sm font-extrabold text-[#171614] dark:text-white">
+                    {stats.mpCount.toLocaleString("en-IN")}
+                  </strong>{" "}
+                  MPs ·{" "}
+                  <strong className="text-sm font-extrabold text-[#171614] dark:text-white">
+                    {stats.mlaCount.toLocaleString("en-IN")}
+                  </strong>{" "}
+                  MLAs ·{" "}
+                  <strong className="text-sm font-extrabold text-[#171614] dark:text-white">
+                    {stats.officeCount.toLocaleString("en-IN")}
+                  </strong>{" "}
+                  Offices
+                </span>
+              )}
               <span>
                 <strong className="text-sm font-extrabold text-[#171614] dark:text-white">
                   {stats.stateCount}
@@ -687,6 +705,16 @@ export function DirectoryClient({
             </Link>
           )}
         </section>
+
+        {/* 10-Second Honest Quick-Rate Bar for Trending / In-The-News Chairs */}
+        <QuickRateStrip
+          candidates={featuredPool}
+          onRated={(_slug, _score, updated) => {
+            if (!updated) {
+              setStats((prev) => ({ ...prev, totalRatings: prev.totalRatings + 1 }));
+            }
+          }}
+        />
 
         {/* Clean, Non-Duplicate Directory Header + Filters + Sort Tabs */}
         <section id="directory-list" className="mt-10 scroll-mt-20 space-y-3">

@@ -494,6 +494,84 @@ export function ProfileDetailClient({ initialProfile }: { initialProfile: Profil
                 ))}
               </div>
 
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-teal-100 pt-3.5 text-[11px] dark:border-teal-500/20">
+                <span className="font-extrabold uppercase tracking-wider text-teal-800/80 dark:text-teal-300/80">
+                  Public Benchmarks:
+                </span>
+                {profile.entityType === "elected" ? (
+                  <>
+                    <a
+                      href={
+                        profile.roleCategory === "MP"
+                          ? "https://prsindia.org/mptrack"
+                          : "https://prsindia.org/mlatrack"
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50/70 px-2 py-0.5 font-semibold text-teal-900 hover:border-teal-500 dark:border-teal-700/50 dark:bg-teal-950/40 dark:text-teal-200"
+                    >
+                      PRS India <ExternalLink className="h-2.5 w-2.5" />
+                    </a>
+                    <a
+                      href="https://www.myneta.info/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50/70 px-2 py-0.5 font-semibold text-teal-900 hover:border-teal-500 dark:border-teal-700/50 dark:bg-teal-950/40 dark:text-teal-200"
+                    >
+                      ADR / MyNeta <ExternalLink className="h-2.5 w-2.5" />
+                    </a>
+                    <a
+                      href="https://www.lokniti.org/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50/70 px-2 py-0.5 font-semibold text-teal-900 hover:border-teal-500 dark:border-teal-700/50 dark:bg-teal-950/40 dark:text-teal-200"
+                    >
+                      CSDS–Lokniti <ExternalLink className="h-2.5 w-2.5" />
+                    </a>
+                    <a
+                      href="https://www.indiatoday.in/mood-of-the-nation"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50/70 px-2 py-0.5 font-semibold text-teal-900 hover:border-teal-500 dark:border-teal-700/50 dark:bg-teal-950/40 dark:text-teal-200"
+                    >
+                      Mood of the Nation <ExternalLink className="h-2.5 w-2.5" />
+                    </a>
+                  </>
+                ) : (
+                  <>
+                    <a
+                      href="https://pgportal.gov.in/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50/70 px-2 py-0.5 font-semibold text-teal-900 hover:border-teal-500 dark:border-teal-700/50 dark:bg-teal-950/40 dark:text-teal-200"
+                    >
+                      CPGRAMS <ExternalLink className="h-2.5 w-2.5" />
+                    </a>
+                    <a
+                      href="https://cag.gov.in/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50/70 px-2 py-0.5 font-semibold text-teal-900 hover:border-teal-500 dark:border-teal-700/50 dark:bg-teal-950/40 dark:text-teal-200"
+                    >
+                      CAG Audit Reports <ExternalLink className="h-2.5 w-2.5" />
+                    </a>
+                    {profile.roleCategory === "GST" && (
+                      <a
+                        href="https://selfservice.gstsystem.in/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50/70 px-2 py-0.5 font-semibold text-teal-900 hover:border-teal-500 dark:border-teal-700/50 dark:bg-teal-950/40 dark:text-teal-200"
+                      >
+                        GST Grievance Portal <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    )}
+                  </>
+                )}
+                <span className="text-[10px] text-slate-400">
+                  Independent references — never merged into Citizen Meter.
+                </span>
+              </div>
+
               {typeof profile.officialRecord.declaredCasesCount === "number" &&
                 profile.officialRecord.declaredCasesCount > 0 && (
                   <div className="mt-4 space-y-3">

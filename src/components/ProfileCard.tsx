@@ -37,13 +37,37 @@ export function ProfileCard({ profile }: { profile: ProfileSummary }) {
       <div className="flex shrink-0 flex-row items-center justify-between gap-3 rounded-xl border border-[#efe9de] bg-[#faf8f4] px-4 py-3 sm:w-[146px] sm:flex-col sm:justify-center sm:text-center dark:border-stone-800 dark:bg-[#141512]">
         <MeterGauge score={profile.stats.bayesianScore} size="sm" />
         <div className="text-right sm:text-center">
-          <div className="text-[11px] font-bold tabular-nums text-stone-700 dark:text-stone-200">
-            {profile.stats.ratingCount}{" "}
-            {profile.stats.ratingCount === 1 ? "vote" : "votes"}
-          </div>
-          <div className="text-[10px] font-medium text-stone-400">
-            {profile.stats.confidence} conf.
-          </div>
+          {profile.stats.ratingCount === 0 ? (
+            <>
+              <div className="text-[11px] font-bold text-[#d9480f] dark:text-orange-400">
+                Be 1st to rate
+              </div>
+              <div className="text-[10px] font-medium text-stone-400">
+                {profile.officialRecord.percentile !== null
+                  ? `Record: Top ${Math.max(1, 100 - profile.officialRecord.percentile)}%`
+                  : "Open for votes"}
+              </div>
+            </>
+          ) : profile.stats.ratingCount < 5 ? (
+            <>
+              <div className="text-[11px] font-bold tabular-nums text-stone-700 dark:text-stone-200">
+                {profile.stats.ratingCount}{" "}
+                {profile.stats.ratingCount === 1 ? "vote" : "votes"}
+              </div>
+              <div className="text-[10px] font-medium text-amber-700 dark:text-amber-400">
+                Early signal
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="text-[11px] font-bold tabular-nums text-stone-700 dark:text-stone-200">
+                {profile.stats.ratingCount} votes
+              </div>
+              <div className="text-[10px] font-medium text-stone-400">
+                {profile.stats.confidence} conf.
+              </div>
+            </>
+          )}
         </div>
       </div>
 
