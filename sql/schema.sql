@@ -84,7 +84,7 @@ create table if not exists public.ratings (
   -- Only keys the user actually interacted with (NO default 3.0 bias!)
   criteria_scores jsonb not null default '{}'::jsonb,
   tags text[] not null default '{}' check (coalesce(array_length(tags, 1), 0) <= 3),
-  review_text text check (char_length(review_text) <= 300),
+  review_text text check (char_length(review_text) <= 500),
   service_context text,
   voter_hash text not null,            -- Salted rotating SHA-256; NEVER store raw IP
   is_verified_citizen boolean not null default false,

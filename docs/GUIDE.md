@@ -46,7 +46,8 @@ All 7 tables live in [`sql/schema.sql`](../sql/schema.sql) with **Row Level Secu
 - **`locations`** - Reference location metadata.
 - **`profiles`** - Elected reps (`MP`, `MLA`, `MLC`, `CORPORATOR`) and permanent offices (`DM`, `GST`, `POLICE`, `MUNICIPAL`), plus `official_record` JSON (source-cited facts) and optional `official_reply`.
 - **`tenures`** - Links every profile to specific terms or officer tenures (`2024–2029`, `Permanent Office`) so bureaucrat transfers never wipe office history.
-- **`ratings`** - `0.0–5.0` score (`0.5` steps), touched-only `criteria_scores`, up to 3 preset tags, 300-char experience note, `voter_hash`. **Unique `(profile_id, voter_hash)`** means 1 active vote per person per chair (updatable anytime).
+- **`ratings`** - `0.0-5.0` score (`0.5` steps), touched-only `criteria_scores`, up to 3 preset tags, 500-char comment/experience note, `voter_hash`. **Unique `(profile_id, voter_hash)`** means 1 active vote per person per chair (updatable anytime).
+- **`rating_replies`** - 1-level replies (`sql/migrations/002_verified_replies.sql`), restricted to **Verified Citizens** via Supabase Auth Email Magic Link (masked public label, PII/profanity filtered).
 - **`rating_helpful`** - Upvote tracking for helpful feedback (1 per voter).
 - **`reports`** - Independent abuse/spam/doxxing/defamation flags (**3+ independent flags auto-hide a review**).
 - **`submission_requests`** - Crowd-submitted *"Add Chair"*, *"Report Transfer"*, and *"Factual Correction"* queue for `/admin` approval.
@@ -135,7 +136,7 @@ KursiMeter took inspiration from existing open civic transparency efforts in Ind
 | **Phase 2 - Backend & Integrity** | Supabase PostgreSQL (`sql/schema.sql` + RLS), Turnstile widget + server check, salted SHA-256 `voter_hash`, Upstash Redis-ready distributed rate limiter (in-memory fallback), English/Hinglish PII & profanity filter, 3-flag auto-hide, **Brigading / Velocity Spike Alerts** in `/admin` | **Done & Live** |
 | **Phase 2.5 - Real All-India Data** | **8,463 real, source-cited profiles** imported; `37` normalized States/UTs; **70/70 Delhi MLAs** & **Puducherry MLAs** mapped to official districts; exact-match district filtering & elected-first sorting | **Done & Live** |
 | **Phase 3 - Growth, SEO & Cold-Start Polish** | `19,000+` PIN lookup (India Post), Google News RSS spotlight (deduplicated), lazy `/api/profiles/[slug]/extra`, handbook pages, `/state/[code]` & **`/area/[state]/[district]`**, `sitemap.ts` (GSC verified), `robots.ts`, `manifest.ts` (PWA), unified **`HeroSpotlightCard`** (In-the-News + inline 10s quick-rate), real-only **`LiveActivityStrip`**, **Compare PNG/WhatsApp export**, **`IndiaStateGrid`** (36-tile map), **`EN / हिन्दी` toggle**, single non-duplicate filter bar, honest cold-start ticker & Public Benchmarks links | **Done & Live** |
-| **Phase 4 - Scale & Trust** | Optional Upstash Redis env vars, remaining state MLA district cleanup (`UP`, `MP`, `Gujarat`), officer tenure population, expanded Hindi + regional languages, optional Verified Citizen auth | **Planned** |
+| **Phase 4 - Scale & Trust** | Verified Citizen Email Magic Link login + 1-level replies (**built**, run `sql/migrations/002_verified_replies.sql` in Supabase), optional Upstash Redis env vars, remaining state MLA district cleanup (`UP`, `MP`, `Gujarat`), officer tenure population, expanded Hindi + regional languages | **In Progress** |
 
 ---
 
@@ -143,7 +144,8 @@ KursiMeter took inspiration from existing open civic transparency efforts in Ind
 
 ### Next Priorities
 1. **Key Rotation & Dashboard Add-ons:**
-   - Rotate **`SUPABASE_SERVICE_ROLE_KEY`** (Supabase → Settings → API Keys) and **`TURNSTILE_SECRET_KEY`** (Cloudflare → Turnstile widget settings), then update Vercel + `.env` and **Redeploy**.
+   - Run **`sql/migrations/002_verified_replies.sql`** in Supabase SQL Editor to raise the comment limit to `500` chars and create `public.rating_replies` (and add `https://kursimeter.vercel.app/**` to Supabase **Authentication -> URL Configuration -> Redirect URLs**).
+   - Rotate **`SUPABASE_SERVICE_ROLE_KEY`** (Supabase -> Settings -> API Keys) and **`TURNSTILE_SECRET_KEY`** (Cloudflare -> Turnstile widget settings), then update Vercel + `.env` and **Redeploy**.
    - *(Optional)* Add **`UPSTASH_REDIS_REST_URL`** and **`UPSTASH_REDIS_REST_TOKEN`** in Vercel for persistent cross-instance rate limiting.
    - Enable **GitHub Pages** (`im-Rajat/KursiMeter` → Settings → Pages → Source: `GitHub Actions`) and re-run `pages-redirect.yml`.
    - Create `idx_profiles_record_pct` SQL index in Supabase SQL Editor.

@@ -32,6 +32,7 @@ import { AvatarBadge } from "./AvatarBadge";
 import { MeterGauge } from "./MeterGauge";
 import { RatingSidebar } from "./RatingSidebar";
 import { ShareCardModal } from "./ShareCardModal";
+import { VerifiedReplyBox } from "./VerifiedReplyBox";
 
 export function ProfileDetailClient({ initialProfile }: { initialProfile: ProfileDetail }) {
   const [profile, setProfile] = useState<ProfileDetail>(initialProfile);
@@ -1180,6 +1181,8 @@ export function ProfileDetailClient({ initialProfile }: { initialProfile: Profil
                             {rev.hasReportedByMe ? "Reported" : "Report"}
                           </button>
                         </div>
+
+                        <VerifiedReplyBox ratingId={rev.id} />
                       </div>
                     );
                   })

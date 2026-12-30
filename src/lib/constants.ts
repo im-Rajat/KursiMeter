@@ -6,7 +6,7 @@ export const MIN_VOTES_FOR_RANKING = 5;
 export const AUTO_HIDE_FLAG_THRESHOLD = 3;
 export const BAYESIAN_MIN_VOTES_M = 8;
 export const MAX_TAGS_PER_RATING = 3;
-export const MAX_REVIEW_LENGTH = 300;
+export const MAX_REVIEW_LENGTH = 500;
 export const MAX_COMPARE_ITEMS = 3;
 
 export const ROLE_META: Record<
