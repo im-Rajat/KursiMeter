@@ -109,25 +109,21 @@ All 7 tables live in [`sql/schema.sql`](../sql/schema.sql) with **Row Level Secu
 
 ---
 
-## 5. Competitive Audit (How KursiMeter Beats Reference Sites)
+## 5. Key Features & References
 
-| Feature | JanRate | RankYourPolitician | **KursiMeter (Built)** |
-| :--- | :---: | :---: | :---: |
-| **MPs & MLAs** | `4,664` | `5,295` | **`5,295`** (`540` LS + `242` RS + `4,099` MLA + `414` MLC) |
-| **District Public Offices** *(DM, GST, Police, Municipal)* | `3,156` (permanent only) | `66` (info-only, 0 GST) | **`3,168`** across `792` districts (tenure-ready) |
-| **0–5 Rating Scale** | `0.5` steps + chips | Whole `0–5` | **`0.5` steps + 11 tappable chips (`0.0` valid)** |
-| **Sub-Criteria Bias** | Defaulted to `3.0` (skewed!) | None | **Unset until user touches** (zero bias!) |
-| **Verified Official Record Axis** | Minimal | Yes (teal vs amber) | **Dual un-merged axes + per-field sources + Public Benchmarks** |
-| **Minister vs. Backbencher Fix** | N/A | 1-metric ministers top list | **Separate cohorts** (`minister` vs `legislator`) |
-| **Ranking Threshold** | Bayesian only | `5.0 · 1 vote` on lists | **Bayesian + 5+ vote threshold** |
-| **PIN Code Lookup** | Yes | No | **Yes (`19,000+` PINs via India Post API)** |
-| **Compare (up to 3)** | Clips on ~1480px laptop | `404` | **Responsive + live search + `?slugs=` + PNG/WhatsApp export** |
-| **District Scorecards (`/area/...`)** | No | No | **Yes** (`/area/delhi/east-delhi`, etc.) |
-| **Civic Triage Wizard (`/who`)** | No | Yes | **Yes** (8 issues + escalation ladders) |
-| **Anti-Bot & Brigading Alerts** | No widget visible | Yes | **Turnstile + salted hash + Upstash-ready limiter + `/admin` velocity alerts** |
-| **Shareable Report Cards** | Link button | Social links only | **Single & Compare PNG + dynamic `opengraph-image.tsx`** |
-| **Language & Installability** | Multi-lang | English | **English ↔ Hindi toggle (`EN / हिन्दी`) + PWA manifest** |
-| **Visual Brand Identity** | Dark navy + yellow grid | Pitch black + indigo | **Warm ivory paper + ink + vermilion + `MeterGauge` dials** |
+### What KursiMeter Does
+- **Covers Elected & Administrative Chairs:** `5,295` elected representatives (`540` LS MPs, `242` RS MPs, `4,099` MLAs, `414` MLCs) and `3,168` permanent district public offices (DM/Collector, GST, Police, Municipal) across `37` normalized States/UTs.
+- **Dual Un-Merged Score Axes:** Keeps verified **Official Records** (Digital Sansad attendance, questions, debates, ECI/MyNeta affidavits, and public benchmarks) completely separate from **Citizen Meter** feedback (`0.0` to `5.0`, `0.5` steps, `0.0` valid).
+- **Fair Cohorts & Unbiased Scoring:** Ranks **Ministers** and **Legislators** separately, keeps optional sub-criteria unset until touched, and applies Bayesian smoothing with a 5-vote ranking threshold.
+- **All-India Discovery:** Free `19,000+` PIN code lookup (India Post API), clickable 36-tile India State & UT map, exact-match district filtering, elected-first sorting, single compact filter bar, and **`EN / हिन्दी`** toggle.
+- **Shareable Pages & Cards:** Dedicated **`/state/[code]`** and **`/area/[state]/[district]`** scorecards, responsive **`/compare`** (up to 3 chairs with `1200×630` PNG & WhatsApp export), single-profile PNG share cards, and dynamic `opengraph-image.tsx` previews.
+- **Unified Hero & Civic Tools:** `HeroSpotlightCard` (*In the News* carousel + inline 10-second `0.0–5.0` rating + always-visible quick tags), real-only `LiveActivityStrip`, `/who` civic triage wizard with escalation chains, and installable PWA manifest.
+- **Safety, Privacy & Moderation:** Cloudflare Turnstile, salted SHA-256 `voter_hash` (no raw IPs), Upstash Redis-ready distributed rate limiter, English/Hinglish PII & profanity filter, 3-flag auto-hide, `/admin` console with brigading velocity alerts, DPDP Act 2023 `/privacy`, and IT Rules 2021 `/grievance`.
+
+### References & Inspiration
+KursiMeter took inspiration from existing open civic transparency efforts in India, including:
+- **JanRate** (reference for citizen-friendly district/MP/MLA rating flows)
+- **RankYourPolitician** ([`ForPublicOrg/rankyourpolitician`](https://github.com/ForPublicOrg/rankyourpolitician), MIT-licensed open-source seed dataset & dual-axis record transparency concept)
 
 ---
 

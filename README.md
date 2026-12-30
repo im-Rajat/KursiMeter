@@ -61,20 +61,18 @@ flowchart TD
 
 ---
 
-## Key Features & Design Decisions (How We Beat Existing Sites)
-
-Before building KursiMeter, we analyzed existing Indian civic platforms (**JanRate** and **RankYourPolitician**) and deliberately fixed their biggest flaws:
+## Key Features
 
 1. **Dual Un-Merged Score Axes (Fact vs. Opinion)**
    - **Official Record (Teal):** Digital Sansad attendance, questions, debates, Election Commission/MyNeta Form 26 affidavits, assets, liabilities, education, and declared pending cases - with **source URL + as-of date on every field**. Pending cases are informational only and **never scored**.
-   - **Citizen Meter (Semicircular `0.0–5.0` Dial):** Subjective service feedback - never blended into an opaque single number.
-2. **Fixes the "Minister Skew" Bug**
-   - Union Ministers are exempt from parliamentary attendance & question counts. Scoring them with 1 metric against backbenchers' 3 metrics breaks leaderboards - KursiMeter ranks **Ministers** and **Legislators** in **separate cohorts**.
-3. **Fixes Sub-Criteria Default Bias**
-   - Optional sub-criteria sliders stay **unset until the user actively touches them** (so skipping a criterion never injects a fake `3.0` average).
+   - **Citizen Meter (Semicircular `0.0-5.0` Dial):** Subjective service feedback - never blended into an opaque single number.
+2. **Separate Minister & Legislator Cohorts**
+   - Union Ministers are exempt from parliamentary attendance & question counts, so KursiMeter ranks **Ministers** and **Legislators** in **separate cohorts** for fair comparisons.
+3. **Unbiased Sub-Criteria Scoring**
+   - Optional sub-criteria sliders stay **unset until the user actively touches them**, so skipping a criterion never injects a default `3.0` average.
 4. **Fair Bayesian Ranking + Minimum Vote Threshold**
    - Formula: `(v / (v + 8)) × R + (8 / (v + 8)) × C`
-   - Profiles need **5+ ratings** to enter ranked sorting - so `1 vote of 5.0` never outranks `40 votes of 4.4`.
+   - Profiles need **5+ ratings** to enter ranked sorting, preventing a single extreme vote from topping leaderboards.
 5. **Original Visual Identity & Clean Discovery**
    - Warm ivory editorial report-card layout with a custom **semicircular SVG `MeterGauge` dial**, split hero featuring the unified **`HeroSpotlightCard`** (*In the News* carousel + inline 10-second `0.0–5.0` quick-rating), real-only **`LiveActivityStrip`** (hidden when 0 votes), 3-card **Civic Pulse** spotlight strip, **single non-duplicate filter bar** (`All` / `Elected` / `Public Offices` + `State / UT`, `District / Constituency`, `Role Category` + removable active chips + one-click sort tabs), exact-match district filtering with **elected-first sorting**, 2-column horizontal report cards with inviting early-voter framing (`Be 1st to rate` / `Early signal`), **clickable 36-tile India State & UT Map (`IndiaStateGrid`)**, and full Light/Dark + **`EN / हिन्दी`** mode.
 6. **Practical Civic & Sharing Tools**
