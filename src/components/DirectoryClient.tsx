@@ -14,14 +14,11 @@ import {
   Landmark,
   Layers,
   MessageSquareText,
-  ReceiptIndianRupee,
   Search,
   Shield,
-  ShieldAlert,
   SlidersHorizontal,
   TrendingDown,
   Trophy,
-  Users,
   X,
 } from "lucide-react";
 import { QUICK_TRY_PINS, ROLE_META } from "@/lib/constants";
@@ -51,22 +48,6 @@ interface DirectoryClientProps {
   };
   newsSpotlights?: NewsSpotlight[];
 }
-
-const ROLE_TILES: Array<{
-  role: RoleCategory | "all";
-  label: string;
-  hint: string;
-  icon: React.ComponentType<{ className?: string }>;
-}> = [
-  { role: "all", label: "All Chairs", hint: "Browse everything", icon: Layers },
-  { role: "MP", label: "MP", hint: "Laws & MPLADS", icon: Landmark },
-  { role: "MLA", label: "MLA", hint: "Local state works", icon: Users },
-  { role: "CORPORATOR", label: "Corporator", hint: "Ward streets", icon: Building2 },
-  { role: "DM", label: "DM / Collector", hint: "Land & Jan Sunwai", icon: Shield },
-  { role: "GST", label: "GST Office", hint: "Tax & refunds", icon: ReceiptIndianRupee },
-  { role: "POLICE", label: "Police", hint: "Safety & FIR", icon: ShieldAlert },
-  { role: "MUNICIPAL", label: "Municipal", hint: "Roads & garbage", icon: Building2 },
-];
 
 export function DirectoryClient({
   initialItems,
@@ -337,13 +318,6 @@ export function DirectoryClient({
       page: 1,
     });
   }
-
-  const hasActiveFilters =
-    Boolean(query) ||
-    entityType !== "all" ||
-    stateFilter !== "all" ||
-    districtFilter !== "all" ||
-    roleFilter !== "all";
 
   return (
     <div className="editorial-bg">
@@ -714,125 +688,64 @@ export function DirectoryClient({
           )}
         </section>
 
-        {/* Visual Role Discovery Tiles (Super Easy 1-Click Navigation!) */}
-        <section id="directory-list" className="mt-10 scroll-mt-20">
-          <div className="mb-3 flex items-end justify-between gap-2">
+        {/* Clean, Non-Duplicate Directory Header + Filters + Sort Tabs */}
+        <section id="directory-list" className="mt-10 scroll-mt-20 space-y-3">
+          {/* Header Row: Title + Single Entity Switcher (All / Elected / Public Offices) */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-2xl font-bold text-[#171614] dark:text-white">
-                Browse by Chair
+                Browse Chairs
               </h2>
               <p className="text-xs text-stone-500 dark:text-stone-400">
-                Tap a role to jump straight to local report cards
+                Filter by location, type, or role
               </p>
             </div>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={clearAll}
-                className="text-xs font-bold text-[#d9480f] hover:underline"
-              >
-                Reset All Filters
-              </button>
-            )}
-          </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-            {ROLE_TILES.map((tile) => {
-              const active = roleFilter === tile.role;
-              const Icon = tile.icon;
-              return (
-                <button
-                  key={tile.role}
-                  type="button"
-                  onClick={() => {
-                    const nextEntity: EntityType | "all" =
-                      tile.role === "all"
-                        ? "all"
-                        : ELECTED_ROLES.includes(tile.role)
-                          ? "elected"
-                          : "office";
-                    applyFilter({
-                      role: tile.role,
-                      entityType: nextEntity,
-                      page: 1,
-                    });
-                  }}
-                  className={`flex flex-col items-start rounded-2xl border p-3 text-left transition ${
-                    active
-                      ? "border-[#171614] bg-[#171614] text-white shadow-sm dark:border-[#d9480f] dark:bg-[#d9480f]"
-                      : "border-[#e6dfd3] bg-white text-[#171614] hover:border-[#d9480f]/60 dark:border-[#2d2e29] dark:bg-[#1a1b18] dark:text-stone-100"
-                  }`}
-                >
-                  <Icon
-                    className={`h-4 w-4 ${active ? "text-orange-300 dark:text-white" : "text-[#d9480f]"}`}
-                  />
-                  <span className="mt-2 text-xs font-extrabold leading-tight">
-                    {tile.label}
-                  </span>
-                  <span
-                    className={`mt-0.5 text-[10px] ${
-                      active ? "text-stone-300 dark:text-orange-100" : "text-stone-400"
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-[#dfd8ca] bg-[#faf8f4] p-1 dark:border-[#2d2e29] dark:bg-[#141512]">
+              {(
+                [
+                  { value: "all", label: "All", icon: Layers },
+                  { value: "elected", label: "Elected (MP / MLA)", icon: Landmark },
+                  { value: "office", label: "Public Offices", icon: Building2 },
+                ] as const
+              ).map((opt) => {
+                const active = entityType === opt.value;
+                const Icon = opt.icon;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      const roleStillValid =
+                        roleFilter === "all" ||
+                        opt.value === "all" ||
+                        (opt.value === "elected" && ELECTED_ROLES.includes(roleFilter)) ||
+                        (opt.value === "office" && OFFICE_ROLES.includes(roleFilter));
+                      applyFilter({
+                        entityType: opt.value,
+                        role: roleStillValid ? roleFilter : "all",
+                        page: 1,
+                      });
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                      active
+                        ? "bg-[#171614] text-white shadow-xs dark:bg-[#d9480f]"
+                        : "text-stone-600 hover:bg-white hover:text-[#171614] dark:text-stone-300 dark:hover:bg-[#1f201d]"
                     }`}
                   >
-                    {tile.hint}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Editorial Entity Switcher + Labeled Filter Studio + Sort Tabs */}
-        <section className="mt-5 space-y-3">
-          {/* 1. Entity Type Switcher (All / Elected / Public Offices) */}
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-[#dfd8ca] bg-[#faf8f4] p-1 dark:border-[#2d2e29] dark:bg-[#141512]">
-            {(
-              [
-                { value: "all", label: "All Chairs", icon: Layers },
-                { value: "elected", label: "Elected (MP / MLA)", icon: Landmark },
-                {
-                  value: "office",
-                  label: "Public Offices (DM / GST / Police / Municipal)",
-                  icon: Building2,
-                },
-              ] as const
-            ).map((opt) => {
-              const active = entityType === opt.value;
-              const Icon = opt.icon;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => {
-                    const roleStillValid =
-                      roleFilter === "all" ||
-                      opt.value === "all" ||
-                      (opt.value === "elected" && ELECTED_ROLES.includes(roleFilter)) ||
-                      (opt.value === "office" && OFFICE_ROLES.includes(roleFilter));
-                    applyFilter({
-                      entityType: opt.value,
-                      role: roleStillValid ? roleFilter : "all",
-                      page: 1,
-                    });
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-                    active
-                      ? "bg-[#171614] text-white shadow-xs dark:bg-[#d9480f]"
-                      : "text-stone-600 hover:bg-white hover:text-[#171614] dark:text-stone-300 dark:hover:bg-[#1f201d]"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* 2. Labeled Filter Panel + Removable Active Chips */}
+          {/* Single 3-Column Filter Card + Removable Active Chips */}
           <div className="rounded-2xl border border-[#e6dfd3] bg-white p-4 shadow-[3px_3px_0_rgba(23,22,20,0.06)] dark:border-[#2d2e29] dark:bg-[#1a1b18]">
             <div className="mb-3 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-stone-400">
               <SlidersHorizontal className="h-3.5 w-3.5 text-[#d9480f]" />
-              Filter Directory
+              Filters
             </div>
 
             <div className="grid gap-3 md:grid-cols-3">
