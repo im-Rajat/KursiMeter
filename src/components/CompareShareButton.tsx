@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Download, Share2 } from "lucide-react";
 import { ROLE_META } from "@/lib/constants";
+import { nativeShareOrCopy } from "@/lib/share";
 import type { ProfileSummary } from "@/lib/types";
 import { useApp } from "./AppProvider";
 
@@ -163,15 +164,21 @@ export function CompareShareButton({ profiles }: { profiles: ProfileSummary[] })
         <Download className="h-3.5 w-3.5" />
         {busy ? "Creating PNG..." : "Download PNG"}
       </button>
-      <a
-        href={`https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`}
-        target="_blank"
-        rel="noopener noreferrer"
+      <button
+        type="button"
+        onClick={async () => {
+          const res = await nativeShareOrCopy({
+            title: "Compare on KursiMeter",
+            text: shareText,
+            url: shareUrl,
+          });
+          if (res === "copied") showToast("Comparison link copied!");
+        }}
         className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"
       >
         <Share2 className="h-3.5 w-3.5" />
-        WhatsApp
-      </a>
+        Share
+      </button>
     </>
   );
 }

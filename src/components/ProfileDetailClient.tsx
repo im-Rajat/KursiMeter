@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { REPORT_REASONS, ROLE_META } from "@/lib/constants";
 import { getScoreTone } from "@/lib/scoring";
+import { nativeShareOrCopy } from "@/lib/share";
 import type { ProfileDetail, ReportReason, ReviewSortOption } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { AvatarBadge } from "./AvatarBadge";
@@ -1217,8 +1218,52 @@ export function ProfileDetailClient({ initialProfile }: { initialProfile: Profil
           </div>
 
           {/* Sticky Right Rating Sidebar */}
-          <div>
+          <div id="rate-form" className="scroll-mt-20">
             <RatingSidebar profile={profile} onUpdated={(next) => setProfile(next)} />
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Sticky Bottom Action Bar (Share + 1-Tap Jump to Rate Form) */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e4ddd1] bg-[#f6f2ea]/95 px-4 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden dark:border-[#2a2b26] dark:bg-[#111210]/95">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <div className="truncate text-xs font-extrabold text-[#171614] dark:text-white">
+              {profile.title}
+            </div>
+            <div className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+              {profile.stats.rawAverage !== null
+                ? `${profile.stats.rawAverage.toFixed(1)}/5 (${profile.stats.ratingCount} ${
+                    profile.stats.ratingCount === 1 ? "vote" : "votes"
+                  })`
+                : "Unrated - be first"}
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              aria-label="Share profile"
+              onClick={async () => {
+                const res = await nativeShareOrCopy({
+                  title: `${profile.title} - KursiMeter`,
+                  text: `Check and rate ${profile.title} on KursiMeter (0.0-5.0 citizen meter):`,
+                  url: window.location.href,
+                });
+                if (res === "copied") showToast("Profile link copied!");
+              }}
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#dfd8ca] bg-white text-[#171614] dark:border-stone-700 dark:bg-[#1a1b18] dark:text-stone-200"
+            >
+              <Share2 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                document.getElementById("rate-form")?.scrollIntoView({ behavior: "smooth" })
+              }
+              className="h-10 rounded-xl bg-[#d9480f] px-4 text-xs font-extrabold text-white shadow-xs"
+            >
+              Rate (0-5)
+            </button>
           </div>
         </div>
       </div>

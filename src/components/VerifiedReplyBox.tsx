@@ -200,7 +200,7 @@ export function VerifiedReplyBox({ ratingId }: { ratingId: string }) {
                       value={emailInput}
                       onChange={(e) => setEmailInput(e.target.value)}
                       placeholder="your@email.com"
-                      className="min-w-0 flex-1 bg-transparent text-xs outline-none"
+                      className="min-w-0 flex-1 bg-transparent text-base outline-none sm:text-xs"
                     />
                   </div>
                   <button
@@ -236,7 +236,7 @@ export function VerifiedReplyBox({ ratingId }: { ratingId: string }) {
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
                 placeholder="Add a factual, respectful 1-level reply (max 300 chars)..."
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-teal-600 dark:border-slate-700 dark:bg-slate-900"
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-base outline-none focus:border-teal-600 sm:text-xs dark:border-slate-700 dark:bg-slate-900"
               />
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] text-slate-400">{replyText.length}/300</span>

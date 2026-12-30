@@ -4,6 +4,7 @@ import { AppProvider } from "@/components/AppProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CompareTray } from "@/components/CompareTray";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { SuggestModal } from "@/components/SuggestModal";
 
 export const metadata: Metadata = {
@@ -54,9 +55,10 @@ export default function RootLayout({
         <AppProvider>
           <div className="flex min-h-screen flex-col">
             <Navbar />
-            <main className="flex-1">{children}</main>
+            <main className="flex-1 pb-20 md:pb-0">{children}</main>
             <Footer />
             <CompareTray />
+            <MobileBottomNav />
             <SuggestModal />
           </div>
         </AppProvider>

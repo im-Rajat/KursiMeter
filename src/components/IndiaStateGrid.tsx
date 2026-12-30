@@ -105,13 +105,13 @@ export function IndiaStateGrid() {
         </div>
       </div>
 
-      {/* Compact Text Pill Strip (always visible on mobile + great SEO links!) */}
-      <div className="mt-4 flex flex-wrap gap-1.5 text-xs font-semibold">
+      {/* Compact horizontal swipe row on mobile; wrapped grid on desktop (SEO links intact!) */}
+      <div className="mt-4 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 text-xs font-semibold sm:flex-wrap sm:overflow-visible sm:pb-0">
         {INDIA_TILES.map((t) => (
           <Link
             key={`pill-${t.code}`}
             href={`/state/${t.code}`}
-            className="rounded-lg border border-[#e6dfd3] bg-[#faf8f4] px-2.5 py-1 text-stone-700 transition hover:border-[#d9480f] hover:text-[#d9480f] dark:border-stone-700 dark:bg-[#141512] dark:text-stone-300"
+            className="shrink-0 rounded-lg border border-[#e6dfd3] bg-[#faf8f4] px-2.5 py-1.5 text-stone-700 transition hover:border-[#d9480f] hover:text-[#d9480f] sm:py-1 dark:border-stone-700 dark:bg-[#141512] dark:text-stone-300"
           >
             {t.name}
           </Link>

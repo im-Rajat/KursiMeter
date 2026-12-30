@@ -231,7 +231,7 @@ export function HeroSpotlightCard({ items, onRated }: HeroSpotlightCardProps) {
           )}
         </div>
 
-        <div className="grid grid-cols-6 gap-1 sm:grid-cols-11">
+        <div className="flex snap-x snap-mandatory gap-1.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-11 sm:gap-1 sm:overflow-visible sm:pb-0">
           {SCORE_STEPS.map((val) => {
             const active = pickedScore === val;
             return (
@@ -242,7 +242,7 @@ export function HeroSpotlightCard({ items, onRated }: HeroSpotlightCardProps) {
                   setPickedScore(val);
                   setError(null);
                 }}
-                className={`rounded-md border py-1 text-[11px] font-extrabold tabular-nums transition ${
+                className={`min-w-[42px] shrink-0 snap-center rounded-lg border py-2 text-xs font-extrabold tabular-nums transition sm:min-w-0 sm:rounded-md sm:py-1 sm:text-[11px] ${
                   active
                     ? "border-[#171614] bg-[#171614] text-white dark:border-[#d9480f] dark:bg-[#d9480f]"
                     : "border-[#dfd8ca] bg-white text-[#171614] hover:border-[#d9480f] hover:text-[#d9480f] dark:border-stone-700 dark:bg-[#1a1b18] dark:text-stone-200"

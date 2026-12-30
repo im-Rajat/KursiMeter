@@ -82,6 +82,7 @@ export function DirectoryClient({
   const [suggestions, setSuggestions] = useState<ProfileSummary[]>([]);
   const [suggestLoading, setSuggestLoading] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
   const [entityType, setEntityType] = useState<EntityType | "all">(
     (searchParams.get("entityType") as EntityType) || "all"
@@ -371,15 +372,15 @@ export function DirectoryClient({
   return (
     <div className="editorial-bg">
       {/* SPLIT EDITORIAL HERO (Completely Distinct From JanRate & RankYourPolitician!) */}
-      <section className="mx-auto max-w-7xl px-4 pb-10 pt-8 sm:px-6 sm:pt-12">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
+      <section className="mx-auto max-w-7xl px-4 pb-6 pt-5 sm:px-6 sm:pb-10 sm:pt-12">
+        <div className="grid items-center gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
           {/* Left Column: Story + Instant Search + Actions */}
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-orange-300/70 bg-orange-100/70 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#c2410c] dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-300">
+            <div className="inline-flex items-center gap-2 rounded-full border border-orange-300/70 bg-orange-100/70 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#c2410c] sm:text-[11px] dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-300">
               {dict.hero.badge}
             </div>
 
-            <h1 className="mt-4 font-display text-4xl font-bold leading-[1.08] tracking-tight text-[#171614] sm:text-6xl dark:text-[#f5f3ee]">
+            <h1 className="mt-3 font-display text-[32px] font-bold leading-[1.08] tracking-tight text-[#171614] sm:mt-4 sm:text-6xl dark:text-[#f5f3ee]">
               {dict.hero.headlinePrefix}{" "}
               <span className="text-[#d9480f] italic">{dict.hero.headlineAccent}</span>
             </h1>
@@ -419,7 +420,7 @@ export function DirectoryClient({
                   }}
                   placeholder={dict.hero.searchPlaceholder}
                   autoComplete="off"
-                  className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-[#171614] placeholder:text-stone-400 outline-none dark:text-white"
+                  className="min-w-0 flex-1 bg-transparent px-1 py-2 text-base text-[#171614] placeholder:text-stone-400 outline-none sm:text-sm dark:text-white"
                 />
                 {searchInput && (
                   <button
@@ -807,20 +808,34 @@ export function DirectoryClient({
             </div>
           </div>
 
-          {/* Single 3-Column Filter Card + Removable Active Chips */}
-          <div className="rounded-2xl border border-[#e6dfd3] bg-white p-4 shadow-[3px_3px_0_rgba(23,22,20,0.06)] dark:border-[#2d2e29] dark:bg-[#1a1b18]">
-            <div className="mb-3 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-stone-400">
-              <SlidersHorizontal className="h-3.5 w-3.5 text-[#d9480f]" />
-              Filters
+          {/* Single 3-Column Filter Card (Collapsible Drawer on Mobile!) */}
+          <div className="rounded-2xl border border-[#e6dfd3] bg-white p-3.5 shadow-[3px_3px_0_rgba(23,22,20,0.06)] sm:p-4 dark:border-[#2d2e29] dark:bg-[#1a1b18]">
+            <div className="flex items-center justify-between gap-2 md:mb-3">
+              <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-stone-400">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[#d9480f]" />
+                {dict.filters.label}
+                {activeChips.length > 0 && (
+                  <span className="rounded-full bg-[#d9480f] px-1.5 py-0.5 text-[9px] font-bold text-white">
+                    {activeChips.length}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen((o) => !o)}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#dfd8ca] bg-[#faf8f4] px-2.5 py-1 text-[11px] font-bold text-[#171614] md:hidden dark:border-stone-700 dark:bg-[#111210] dark:text-stone-200"
+              >
+                {filtersOpen ? "Hide Filters" : "Filter"}
+              </button>
             </div>
 
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className={`${filtersOpen ? "mt-3 grid" : "hidden"} gap-3 md:mt-0 md:grid md:grid-cols-3`}>
               <div>
                 <label
                   htmlFor="filter-state"
                   className="mb-1 block text-[11px] font-bold text-stone-600 dark:text-stone-300"
                 >
-                  State / UT
+                  {dict.filters.state}
                 </label>
                 <select
                   id="filter-state"
@@ -828,7 +843,7 @@ export function DirectoryClient({
                   onChange={(e) =>
                     applyFilter({ state: e.target.value, district: "all", page: 1 })
                   }
-                  className="w-full rounded-xl border border-[#dfd8ca] bg-[#faf8f4] px-3 py-2.5 text-xs font-semibold text-[#171614] outline-none transition focus:border-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-100"
+                  className="w-full rounded-xl border border-[#dfd8ca] bg-[#faf8f4] px-3 py-2.5 text-base font-semibold text-[#171614] outline-none transition focus:border-[#d9480f] sm:text-xs dark:border-stone-700 dark:bg-[#111210] dark:text-stone-100"
                 >
                   <option value="all">All States &amp; UTs</option>
                   {facets.states.map((st) => (
@@ -844,13 +859,13 @@ export function DirectoryClient({
                   htmlFor="filter-district"
                   className="mb-1 block text-[11px] font-bold text-stone-600 dark:text-stone-300"
                 >
-                  District / Constituency
+                  {dict.filters.district}
                 </label>
                 <select
                   id="filter-district"
                   value={districtFilter}
                   onChange={(e) => applyFilter({ district: e.target.value, page: 1 })}
-                  className="w-full rounded-xl border border-[#dfd8ca] bg-[#faf8f4] px-3 py-2.5 text-xs font-semibold text-[#171614] outline-none transition focus:border-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-100"
+                  className="w-full rounded-xl border border-[#dfd8ca] bg-[#faf8f4] px-3 py-2.5 text-base font-semibold text-[#171614] outline-none transition focus:border-[#d9480f] sm:text-xs dark:border-stone-700 dark:bg-[#111210] dark:text-stone-100"
                 >
                   <option value="all">
                     {stateFilter !== "all"
@@ -881,7 +896,7 @@ export function DirectoryClient({
                   htmlFor="filter-role"
                   className="mb-1 block text-[11px] font-bold text-stone-600 dark:text-stone-300"
                 >
-                  Role Category
+                  {dict.filters.role}
                 </label>
                 <select
                   id="filter-role"
@@ -896,7 +911,7 @@ export function DirectoryClient({
                           : "office";
                     applyFilter({ role: nextRole, entityType: nextEntity, page: 1 });
                   }}
-                  className="w-full rounded-xl border border-[#dfd8ca] bg-[#faf8f4] px-3 py-2.5 text-xs font-semibold text-[#171614] outline-none transition focus:border-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-100"
+                  className="w-full rounded-xl border border-[#dfd8ca] bg-[#faf8f4] px-3 py-2.5 text-base font-semibold text-[#171614] outline-none transition focus:border-[#d9480f] sm:text-xs dark:border-stone-700 dark:bg-[#111210] dark:text-stone-100"
                 >
                   <option value="all">All Roles</option>
                   {roleOptions.map((r) => (

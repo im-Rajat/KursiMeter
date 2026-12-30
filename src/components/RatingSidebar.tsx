@@ -312,7 +312,7 @@ export function RatingSidebar({ profile, onUpdated }: RatingSidebarProps) {
                 ? "e.g., GST Refund, Domicile, Drainage"
                 : "e.g., Local Roads, Grievance Desk"
             }
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs outline-none focus:border-amber-500 dark:border-slate-700 dark:bg-slate-900"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base outline-none focus:border-amber-500 sm:text-xs dark:border-slate-700 dark:bg-slate-900"
           />
         </div>
 
@@ -335,7 +335,7 @@ export function RatingSidebar({ profile, onUpdated }: RatingSidebarProps) {
                 ? "e.g., How fast was the service? What issue did you raise? Share factual experience only (no phone numbers, Aadhaar, or slurs)."
                 : "e.g., How responsive was the office? What local work did you follow up on? Keep it factual (no phone numbers, Aadhaar, or slurs)."
             }
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs leading-relaxed outline-none focus:border-amber-500 dark:border-slate-700 dark:bg-slate-900"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base leading-relaxed outline-none focus:border-amber-500 sm:text-xs dark:border-slate-700 dark:bg-slate-900"
           />
           <p className="mt-1 text-[10px] text-slate-400">
             Your comment appears publicly alongside your rating.
