@@ -116,7 +116,7 @@ export default async function DistrictReportCardPage({
             <Landmark className="h-5 w-5 text-[#d9480f]" />
             Members of Parliament (MP)
           </h2>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
             {mps.map((p) => (
               <ProfileCard key={p.id} profile={p} />
             ))}
@@ -130,7 +130,7 @@ export default async function DistrictReportCardPage({
             <Landmark className="h-5 w-5 text-[#d9480f]" />
             State Legislators (MLA / MLC)
           </h2>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
             {mlas.map((p) => (
               <ProfileCard key={p.id} profile={p} />
             ))}
@@ -144,7 +144,7 @@ export default async function DistrictReportCardPage({
             <Building2 className="h-5 w-5 text-[#0f766e]" />
             Permanent District Public Offices
           </h2>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
             {offices.map((p) => (
               <ProfileCard key={p.id} profile={p} />
             ))}

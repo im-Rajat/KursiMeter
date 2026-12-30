@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -29,6 +29,7 @@ import type {
 } from "@/lib/types";
 import type { NewsSpotlight } from "@/lib/trending-news";
 import { useApp } from "./AppProvider";
+import { AvatarBadge } from "./AvatarBadge";
 import { HeroSpotlightCard } from "./HeroSpotlightCard";
 import { IndiaStateGrid } from "./IndiaStateGrid";
 import { LiveActivityStrip } from "./LiveActivityStrip";
@@ -78,6 +79,10 @@ export function DirectoryClient({
 
   const [searchInput, setSearchInput] = useState(searchParams.get("q") || "");
   const [query, setQuery] = useState(searchParams.get("q") || "");
+  const [suggestions, setSuggestions] = useState<ProfileSummary[]>([]);
+  const [suggestLoading, setSuggestLoading] = useState(false);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
   const [entityType, setEntityType] = useState<EntityType | "all">(
     (searchParams.get("entityType") as EntityType) || "all"
   );
@@ -275,6 +280,51 @@ export function DirectoryClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
+  // Debounced live autocomplete dropdown as user types (2+ chars)
+  useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed.length < 2) {
+      setSuggestions([]);
+      setSuggestLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setSuggestLoading(true);
+      try {
+        const res = await fetch(
+          `/api/profiles?q=${encodeURIComponent(trimmed)}&limit=6&includeMeta=0`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        setSuggestions(data.items ?? []);
+        setSuggestOpen(true);
+      } catch {
+        // aborted or network issue
+      } finally {
+        setSuggestLoading(false);
+      }
+    }, 200);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchInput]);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setSuggestOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
   function applyFilter(
     overrides: Partial<{
       q: string;
@@ -340,43 +390,127 @@ export function DirectoryClient({
               records.
             </p>
 
-            {/* Instant Search Bar */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                applyFilter({ q: searchInput, page: 1 });
-                document.getElementById("directory-list")?.scrollIntoView({ behavior: "smooth" });
-              }}
-              className="mt-6 flex max-w-xl items-center gap-2 rounded-2xl border-2 border-[#171614] bg-white p-1.5 shadow-[4px_4px_0_#171614] dark:border-stone-500 dark:bg-[#1a1b18] dark:shadow-[4px_4px_0_#d9480f]"
-            >
-              <Search className="ml-2.5 h-5 w-5 shrink-0 text-stone-400" />
-              <input
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={dict.hero.searchPlaceholder}
-                className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-[#171614] placeholder:text-stone-400 outline-none dark:text-white"
-              />
-              {searchInput && (
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => {
-                    setSearchInput("");
-                    applyFilter({ q: "", page: 1 });
-                  }}
-                  className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-100"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-              <button
-                type="submit"
-                disabled={loading}
-                className="shrink-0 rounded-xl bg-[#d9480f] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#c2410c] disabled:opacity-70"
+            {/* Instant Search Bar with Live Autocomplete Dropdown */}
+            <div ref={searchBoxRef} className="relative mt-6 max-w-xl">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setSuggestOpen(false);
+                  applyFilter({ q: searchInput, page: 1 });
+                  document.getElementById("directory-list")?.scrollIntoView({ behavior: "smooth" });
+                }}
+                className="flex items-center gap-2 rounded-2xl border-2 border-[#171614] bg-white p-1.5 shadow-[4px_4px_0_#171614] dark:border-stone-500 dark:bg-[#1a1b18] dark:shadow-[4px_4px_0_#d9480f]"
               >
-                {loading ? "Searching..." : dict.hero.findButton}
-              </button>
-            </form>
+                <Search className="ml-2.5 h-5 w-5 shrink-0 text-stone-400" />
+                <input
+                  value={searchInput}
+                  onFocus={() => {
+                    if (suggestions.length > 0 && searchInput.trim().length >= 2) {
+                      setSuggestOpen(true);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setSuggestOpen(false);
+                  }}
+                  onChange={(e) => {
+                    setSearchInput(e.target.value);
+                    if (e.target.value.trim().length >= 2) setSuggestOpen(true);
+                    else setSuggestOpen(false);
+                  }}
+                  placeholder={dict.hero.searchPlaceholder}
+                  autoComplete="off"
+                  className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-[#171614] placeholder:text-stone-400 outline-none dark:text-white"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setSearchInput("");
+                      setSuggestions([]);
+                      setSuggestOpen(false);
+                      applyFilter({ q: "", page: 1 });
+                    }}
+                    className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-100"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="shrink-0 rounded-xl bg-[#d9480f] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#c2410c] disabled:opacity-70"
+                >
+                  {loading ? "Searching..." : dict.hero.findButton}
+                </button>
+              </form>
+
+              {suggestOpen && searchInput.trim().length >= 2 && (
+                <div className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border-2 border-[#171614] bg-white shadow-[6px_6px_0_rgba(23,22,20,0.18)] dark:border-stone-600 dark:bg-[#1a1b18]">
+                  {suggestLoading && suggestions.length === 0 ? (
+                    <div className="px-4 py-3 text-xs font-medium text-stone-500">
+                      Searching chairs...
+                    </div>
+                  ) : suggestions.length === 0 ? (
+                    <div className="px-4 py-3 text-xs text-stone-500 dark:text-stone-400">
+                      No instant matches for &ldquo;{searchInput.trim()}&rdquo;. Press Enter to
+                      search all filters.
+                    </div>
+                  ) : (
+                    <>
+                      <div className="divide-y divide-[#efe9de] dark:divide-stone-800">
+                        {suggestions.map((p) => (
+                          <Link
+                            key={p.slug}
+                            href={`/profile/${p.slug}`}
+                            onClick={() => setSuggestOpen(false)}
+                            className="flex items-center justify-between gap-3 px-3.5 py-2.5 transition hover:bg-orange-50/70 dark:hover:bg-[#232420]"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <AvatarBadge
+                                title={p.title}
+                                entityType={p.entityType}
+                                roleCategory={p.roleCategory}
+                                size="sm"
+                              />
+                              <div className="min-w-0">
+                                <div className="truncate text-sm font-bold text-[#171614] dark:text-white">
+                                  {p.title}
+                                </div>
+                                <div className="truncate text-[11px] text-stone-500 dark:text-stone-400">
+                                  {ROLE_META[p.roleCategory].shortLabel} ·{" "}
+                                  {p.constituency ? `${p.constituency}, ` : ""}
+                                  {p.district}, {p.state}
+                                </div>
+                              </div>
+                            </div>
+                            <span className="shrink-0 text-[11px] font-bold text-[#d9480f]">
+                              {p.stats.rawAverage !== null
+                                ? `${p.stats.rawAverage.toFixed(1)}/5`
+                                : "View →"}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSuggestOpen(false);
+                          applyFilter({ q: searchInput, page: 1 });
+                          document
+                            .getElementById("directory-list")
+                            ?.scrollIntoView({ behavior: "smooth" });
+                        }}
+                        className="flex w-full items-center justify-center gap-1 border-t border-[#efe9de] bg-[#faf8f4] py-2 text-xs font-bold text-[#171614] hover:text-[#d9480f] dark:border-stone-800 dark:bg-[#141512] dark:text-stone-200"
+                      >
+                        See all results for &ldquo;{searchInput.trim()}&rdquo;
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
 
             {/* Subtle editorial quick-jump links (distinct from pill strips) */}
             <div className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
@@ -798,9 +932,9 @@ export function DirectoryClient({
             )}
           </div>
 
-          {/* 3. One-Click Sort Tabs + Live Result Count */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-[#dfd8ca] bg-white p-1 dark:border-[#2d2e29] dark:bg-[#1a1b18]">
+          {/* 3. One-Click Sort Tabs (single scrollable line on mobile) + Live Result Count */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-[#dfd8ca] bg-white p-1 dark:border-[#2d2e29] dark:bg-[#1a1b18]">
               {SORT_TABS.map((tab) => {
                 const active = sort === tab.value;
                 const Icon = tab.icon;
@@ -809,13 +943,13 @@ export function DirectoryClient({
                     key={tab.value}
                     type="button"
                     onClick={() => applyFilter({ sort: tab.value, page: 1 })}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition sm:gap-1.5 sm:px-3 sm:text-xs ${
                       active
                         ? "bg-[#171614] text-white dark:bg-[#d9480f]"
                         : "text-stone-600 hover:bg-[#f6f2ea] hover:text-[#171614] dark:text-stone-300 dark:hover:bg-[#111210]"
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <Icon className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
                     <span>{tab.label}</span>
                   </button>
                 );
@@ -871,9 +1005,9 @@ export function DirectoryClient({
           </section>
         )}
 
-        {/* Spacious 2-Column Horizontal Report Cards Grid */}
+        {/* Compact Responsive Grid: 2-up on Mobile, 3-up on Desktop */}
         <section
-          className={`mt-5 grid gap-4 lg:grid-cols-2 transition-opacity ${
+          className={`mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:gap-4 lg:grid-cols-3 transition-opacity ${
             loading ? "opacity-60" : "opacity-100"
           }`}
         >

@@ -124,7 +124,7 @@ export default async function StatePage({
               View all →
             </Link>
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
             {electedRes.items.map((p) => (
               <ProfileCard key={p.id} profile={p} />
             ))}
@@ -145,7 +145,7 @@ export default async function StatePage({
               View all →
             </Link>
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
             {officesRes.items.map((p) => (
               <ProfileCard key={p.id} profile={p} />
             ))}
