@@ -26,7 +26,7 @@ const CYCLES = [
   {
     title: "Municipal & Panchayat Elections",
     term: "5 Years · State Election Commissions",
-    desc: "Elects Corporators, Mayors, and Sarpanches — responsible for everyday ward roads, waste, drains & streetlights.",
+    desc: "Elects Corporators, Mayors, and Sarpanches - responsible for everyday ward roads, waste, drains & streetlights.",
   },
 ];
 

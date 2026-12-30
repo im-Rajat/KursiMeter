@@ -205,7 +205,7 @@ function mapDbRating(row: DbRatingRow): CitizenRating {
 }
 
 // ---------------------------------------------------------------------------
-// FAST Cached Metadata (Stats + State/District Dropdowns ONLY — ~100 KB total!)
+// FAST Cached Metadata (Stats + State/District Dropdowns ONLY - ~100 KB total!)
 // ---------------------------------------------------------------------------
 
 interface CachedFacetsMeta {
@@ -250,7 +250,7 @@ async function getMetaFast(): Promise<CachedFacetsMeta | null> {
   if (!sb) return null;
   if (metaCache && Date.now() < metaCache.expiresAt) return metaCache;
 
-  // Fetch lightweight columns ONLY (state, district, role_category, entity_type) — NO JSON blobs!
+  // Fetch lightweight columns ONLY (state, district, role_category, entity_type) - NO JSON blobs!
   const pageSize = 1000;
   const countRes = await sb.from("profiles").select("*", { count: "exact", head: true });
   const totalCount = countRes.count ?? 0;

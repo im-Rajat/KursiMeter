@@ -95,7 +95,7 @@ export function CompareShareButton({ profiles }: { profiles: ProfileSummary[] })
         ctx.fillStyle = p.stats.bayesianScore !== null ? "#d9480f" : "#a8a29e";
         ctx.font = "bold 54px system-ui, sans-serif";
         ctx.fillText(
-          p.stats.bayesianScore !== null ? `${p.stats.bayesianScore.toFixed(1)}/5` : "—/5",
+          p.stats.bayesianScore !== null ? `${p.stats.bayesianScore.toFixed(1)}/5` : "--/5",
           x + 26,
           cardY + 270
         );

@@ -1,4 +1,4 @@
-# KursiMeter — End-to-End Guide (Architecture, Infra & Plan)
+# KursiMeter - End-to-End Guide (Architecture, Infra & Plan)
 
 > **Tagline:** *"Every chair has a report card."*  
 > **Live App:** [https://kursimeter.vercel.app](https://kursimeter.vercel.app)  
@@ -6,17 +6,17 @@
 > **Monthly Cost:** **₹0/month** *(Vercel Hobby + Supabase Free Mumbai + Cloudflare Turnstile Free + GitHub Free)*  
 > **Overview Doc:** [README.md](../README.md)
 
-This single guide covers **everything** about KursiMeter end-to-end — **what it does, how it beats existing sites, how the infrastructure works in plain English, exact dashboard setup, troubleshooting, and what's left to build.**
+This single guide covers **everything** about KursiMeter end-to-end - **what it does, how it beats existing sites, how the infrastructure works in plain English, exact dashboard setup, troubleshooting, and what's left to build.**
 
 ---
 
-## 1. The 30-Second Pitch (How to Explain KursiMeter to Anyone)
+## 1. What exactly KursiMeter is and Why I build it?
 
-> *"I built **KursiMeter** so anyone in India can check and rate the public office they actually deal with — whether that's an MP, MLA, DM, GST office, Police station, or Municipal Corporation. It runs for **₹0/month** on Next.js, TypeScript, Tailwind CSS, Supabase PostgreSQL, Cloudflare Turnstile, and Vercel. Unlike other rating sites, it keeps **verified official facts** (Digital Sansad attendance, questions, debates, and Election Commission affidavits) completely separate from **citizen opinion scores (0.0–5.0)**, tracks **officer tenures** so transfers never wipe history, blocks bots & spam with **Turnstile + salted hashes + velocity alerts**, and generates shareable report cards for WhatsApp and X."*
+> *"I built **KursiMeter** so anyone in India can check and rate the public office they actually deal with - whether that's an MP, MLA, DM, GST office, Police station, or Municipal Corporation. It runs for **₹0/month** on Next.js, TypeScript, Tailwind CSS, Supabase PostgreSQL, Cloudflare Turnstile, and Vercel. Unlike other rating sites, it keeps **verified official facts** (Digital Sansad attendance, questions, debates, and Election Commission affidavits) completely separate from **citizen opinion scores (0.0–5.0)**, tracks **officer tenures** so transfers never wipe history, blocks bots & spam with **Turnstile + salted hashes + velocity alerts**, and generates shareable report cards for WhatsApp and X."*
 
 ---
 
-## 2. Restaurant Analogy — Why Every Service Is Needed (₹0 Stack)
+## 2. Restaurant Analogy - Why Every Service Is Needed (₹0 Stack)
 
 | Service | Analogy | What It Actually Does | Monthly Cost |
 | :--- | :--- | :--- | :---: |
@@ -43,13 +43,13 @@ flowchart TD
 
 ### Database Design (Separating Offices From People)
 All 7 tables live in [`sql/schema.sql`](../sql/schema.sql) with **Row Level Security (RLS)** enabled so browsers can never write directly to the database:
-- **`locations`** — Reference location metadata.
-- **`profiles`** — Elected reps (`MP`, `MLA`, `MLC`, `CORPORATOR`) and permanent offices (`DM`, `GST`, `POLICE`, `MUNICIPAL`), plus `official_record` JSON (source-cited facts) and optional `official_reply`.
-- **`tenures`** — Links every profile to specific terms or officer tenures (`2024–2029`, `Permanent Office`) so bureaucrat transfers never wipe office history.
-- **`ratings`** — `0.0–5.0` score (`0.5` steps), touched-only `criteria_scores`, up to 3 preset tags, 300-char experience note, `voter_hash`. **Unique `(profile_id, voter_hash)`** means 1 active vote per person per chair (updatable anytime).
-- **`rating_helpful`** — Upvote tracking for helpful feedback (1 per voter).
-- **`reports`** — Independent abuse/spam/doxxing/defamation flags (**3+ independent flags auto-hide a review**).
-- **`submission_requests`** — Crowd-submitted *"Add Chair"*, *"Report Transfer"*, and *"Factual Correction"* queue for `/admin` approval.
+- **`locations`** - Reference location metadata.
+- **`profiles`** - Elected reps (`MP`, `MLA`, `MLC`, `CORPORATOR`) and permanent offices (`DM`, `GST`, `POLICE`, `MUNICIPAL`), plus `official_record` JSON (source-cited facts) and optional `official_reply`.
+- **`tenures`** - Links every profile to specific terms or officer tenures (`2024–2029`, `Permanent Office`) so bureaucrat transfers never wipe office history.
+- **`ratings`** - `0.0–5.0` score (`0.5` steps), touched-only `criteria_scores`, up to 3 preset tags, 300-char experience note, `voter_hash`. **Unique `(profile_id, voter_hash)`** means 1 active vote per person per chair (updatable anytime).
+- **`rating_helpful`** - Upvote tracking for helpful feedback (1 per voter).
+- **`reports`** - Independent abuse/spam/doxxing/defamation flags (**3+ independent flags auto-hide a review**).
+- **`submission_requests`** - Crowd-submitted *"Add Chair"*, *"Report Transfer"*, and *"Factual Correction"* queue for `/admin` approval.
 
 ---
 
@@ -64,7 +64,7 @@ All 7 tables live in [`sql/schema.sql`](../sql/schema.sql) with **Row Level Secu
      - `NEXT_PUBLIC_SITE_URL` = `https://kursimeter.vercel.app`
      - `NEXT_PUBLIC_SUPABASE_URL`
      - `NEXT_PUBLIC_SUPABASE_ANON_KEY` *(Publishable key `sb_publishable_...`)*
-     - `SUPABASE_SERVICE_ROLE_KEY` *(Secret key `sb_secret_...` — server-only)*
+     - `SUPABASE_SERVICE_ROLE_KEY` *(Secret key `sb_secret_...` - server-only)*
      - `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
      - `TURNSTILE_SECRET_KEY` *(server-only)*
      - `VOTER_HASH_SALT` *(random 64-char hex secret)*
@@ -101,7 +101,7 @@ All 7 tables live in [`sql/schema.sql`](../sql/schema.sql) with **Row Level Secu
 - **Gotcha:** Always enter domains **without** `https://` prefix in Hostname Management.
 
 ### D. GitHub Pages Redirect
-- GitHub Pages cannot run Next.js SSR, API routes, or secret keys — so the real app stays on Vercel.
+- GitHub Pages cannot run Next.js SSR, API routes, or secret keys - so the real app stays on Vercel.
 - To keep `https://im-rajat.github.io/KursiMeter/` working without touching `im-Rajat.github.io`:
   - [`redirect/index.html`](../redirect/index.html) redirects straight to `https://kursimeter.vercel.app`.
   - [`.github/workflows/pages-redirect.yml`](../.github/workflows/pages-redirect.yml) publishes **only `./redirect`**.
@@ -135,11 +135,11 @@ All 7 tables live in [`sql/schema.sql`](../sql/schema.sql) with **Row Level Secu
 
 | Phase | Scope | Status |
 | :--- | :--- | :--- |
-| **Phase 1 — MVP & Original UI** | Next.js 15 + TypeScript + Tailwind v4, warm editorial palette, `MeterGauge`, split hero, Civic Pulse band, 2-col report cards, dual-axis profile, `0.0–5.0` rating sidebar, Share Card PNG + `opengraph-image.tsx`, `/compare`, `/who`, `/guidelines`, `/privacy`, `/grievance`, `/admin` (`/moderation` redirects), Suggest/Transfer modal | **Done & Live** |
-| **Phase 2 — Backend & Integrity** | Supabase PostgreSQL (`sql/schema.sql` + RLS), Turnstile widget + server check, salted SHA-256 `voter_hash`, Upstash Redis-ready distributed rate limiter (in-memory fallback), English/Hinglish PII & profanity filter, 3-flag auto-hide, **Brigading / Velocity Spike Alerts** in `/admin` | **Done & Live** |
-| **Phase 2.5 — Real All-India Data** | **8,463 real, source-cited profiles** imported; `37` normalized States/UTs; **70/70 Delhi MLAs** & **Puducherry MLAs** mapped to official districts; exact-match district filtering & elected-first sorting | **Done & Live** |
-| **Phase 3 — Growth, SEO & Cold-Start Polish** | `19,000+` PIN lookup (India Post), Google News RSS spotlight (deduplicated), lazy `/api/profiles/[slug]/extra`, handbook pages, `/state/[code]` & **`/area/[state]/[district]`**, `sitemap.ts` (GSC verified), `robots.ts`, `manifest.ts` (PWA), unified **`HeroSpotlightCard`** (In-the-News + inline 10s quick-rate), real-only **`LiveActivityStrip`**, **Compare PNG/WhatsApp export**, **`IndiaStateGrid`** (36-tile map), **`EN / हिन्दी` toggle**, single non-duplicate filter bar, honest cold-start ticker & Public Benchmarks links | **Done & Live** |
-| **Phase 4 — Scale & Trust** | Optional Upstash Redis env vars, remaining state MLA district cleanup (`UP`, `MP`, `Gujarat`), officer tenure population, expanded Hindi + regional languages, optional Verified Citizen auth | **Planned** |
+| **Phase 1 - MVP & Original UI** | Next.js 15 + TypeScript + Tailwind v4, warm editorial palette, `MeterGauge`, split hero, Civic Pulse band, 2-col report cards, dual-axis profile, `0.0–5.0` rating sidebar, Share Card PNG + `opengraph-image.tsx`, `/compare`, `/who`, `/guidelines`, `/privacy`, `/grievance`, `/admin` (`/moderation` redirects), Suggest/Transfer modal | **Done & Live** |
+| **Phase 2 - Backend & Integrity** | Supabase PostgreSQL (`sql/schema.sql` + RLS), Turnstile widget + server check, salted SHA-256 `voter_hash`, Upstash Redis-ready distributed rate limiter (in-memory fallback), English/Hinglish PII & profanity filter, 3-flag auto-hide, **Brigading / Velocity Spike Alerts** in `/admin` | **Done & Live** |
+| **Phase 2.5 - Real All-India Data** | **8,463 real, source-cited profiles** imported; `37` normalized States/UTs; **70/70 Delhi MLAs** & **Puducherry MLAs** mapped to official districts; exact-match district filtering & elected-first sorting | **Done & Live** |
+| **Phase 3 - Growth, SEO & Cold-Start Polish** | `19,000+` PIN lookup (India Post), Google News RSS spotlight (deduplicated), lazy `/api/profiles/[slug]/extra`, handbook pages, `/state/[code]` & **`/area/[state]/[district]`**, `sitemap.ts` (GSC verified), `robots.ts`, `manifest.ts` (PWA), unified **`HeroSpotlightCard`** (In-the-News + inline 10s quick-rate), real-only **`LiveActivityStrip`**, **Compare PNG/WhatsApp export**, **`IndiaStateGrid`** (36-tile map), **`EN / हिन्दी` toggle**, single non-duplicate filter bar, honest cold-start ticker & Public Benchmarks links | **Done & Live** |
+| **Phase 4 - Scale & Trust** | Optional Upstash Redis env vars, remaining state MLA district cleanup (`UP`, `MP`, `Gujarat`), officer tenure population, expanded Hindi + regional languages, optional Verified Citizen auth | **Planned** |
 
 ---
 
@@ -163,7 +163,7 @@ All 7 tables live in [`sql/schema.sql`](../sql/schema.sql) with **Row Level Secu
 | `/api/profiles` shows `"dataSource": "local"` | Supabase env vars missing in Vercel (or forgot to **Redeploy** after adding them), or `profiles` table is empty. |
 | Rating submit returns `403 Human verification failed` | `kursimeter.vercel.app` missing from Cloudflare Turnstile **Hostname Management**, or `TURNSTILE_SECRET_KEY` mismatch. |
 | `/admin` rejects password (`/moderation` redirects here) | Check `ADMIN_PASSWORD` in Vercel Environment Variables. |
-| Supabase stops responding after 7 idle days | Free-tier auto-pause — click **Restore** in the Supabase Dashboard. |
+| Supabase stops responding after 7 idle days | Free-tier auto-pause - click **Restore** in the Supabase Dashboard. |
 | `im-rajat.github.io/KursiMeter/` shows 404 | Confirm **Settings → Pages → Source** = **`GitHub Actions`** on `im-Rajat/KursiMeter` and workflow ran green. |
 
 ---

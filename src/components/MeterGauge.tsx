@@ -112,7 +112,7 @@ export function MeterGauge({ score, size = "md", label }: MeterGaugeProps) {
           className={`${dims.numClass} font-extrabold tabular-nums tracking-tight`}
           style={{ color: score !== null ? color : undefined }}
         >
-          {score !== null ? score.toFixed(1) : "—"}
+          {score !== null ? score.toFixed(1) : "--"}
           <span className="ml-0.5 text-[11px] font-semibold text-stone-400">/5</span>
         </div>
         <div

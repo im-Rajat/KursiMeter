@@ -5,13 +5,13 @@ import { ArrowDown, Building2, Landmark, Network, Users } from "lucide-react";
 export const metadata = {
   title: "Org Chart of India",
   description:
-    "How government power flows in India — from you the citizen through Elected Representatives and Administrative Officers.",
+    "How government power flows in India - from you the citizen through Elected Representatives and Administrative Officers.",
 };
 
 const TIERS = [
   {
     level: "Tier 0 · Source of Power",
-    title: "You — The Citizen & Voter",
+    title: "You - The Citizen & Voter",
     color: "border-[#d9480f] bg-orange-50/70 dark:border-orange-500/40 dark:bg-orange-500/10",
     elected: "Elect MPs, MLAs, Corporators & Sarpanches every 5 years.",
     admin: "Fund public salaries via taxes; entitled to RTPS, RTI & Jan Sunwai services.",

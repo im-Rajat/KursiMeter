@@ -136,7 +136,7 @@ export default async function StatePage({
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-[#171614] dark:text-white">
               <Building2 className="h-5 w-5 text-[#0f766e]" />
-              District Public Offices — DM, GST, Police &amp; Municipal ({officesRes.total})
+              District Public Offices - DM, GST, Police &amp; Municipal ({officesRes.total})
             </h2>
             <Link
               href={`/?state=${encodeURIComponent(stateName)}&entityType=office`}

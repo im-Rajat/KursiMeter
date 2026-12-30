@@ -288,7 +288,7 @@ export function ModerationClient() {
         </div>
         <div className="mt-3 space-y-3">
           {queue.flaggedRatings.length === 0 ? (
-            <p className="text-xs text-slate-400">All clear — no flagged reviews right now.</p>
+            <p className="text-xs text-slate-400">All clear - no flagged reviews right now.</p>
           ) : (
             queue.flaggedRatings.map((r) => (
               <div

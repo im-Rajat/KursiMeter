@@ -5,7 +5,7 @@ import { ExternalLink, Scale } from "lucide-react";
 export const metadata = {
   title: "Know Your Rights",
   description:
-    "Key Indian citizen rights for dealing with public offices — RTI, RTPS timelines, FIR refusal rules, GST grievances & CPGRAMS.",
+    "Key Indian citizen rights for dealing with public offices - RTI, RTPS timelines, FIR refusal rules, GST grievances & CPGRAMS.",
 };
 
 const RIGHTS = [
@@ -27,7 +27,7 @@ const RIGHTS = [
     title: "Police FIR Registration (BNSS Sec. 173)",
     badge: "Zero FIR Allowed",
     summary:
-      "Police must register an FIR for cognizable offences — regardless of area (Zero FIR). If a station refuses, send a written complaint by registered post to the SP / Commissioner of Police or approach a Judicial Magistrate.",
+      "Police must register an FIR for cognizable offences - regardless of area (Zero FIR). If a station refuses, send a written complaint by registered post to the SP / Commissioner of Police or approach a Judicial Magistrate.",
     portal: { label: "Dial 112 / cybercrime.gov.in", url: "https://cybercrime.gov.in" },
   },
   {
@@ -65,7 +65,7 @@ export default function RightsPage() {
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-stone-600 dark:text-stone-300">
         Practical legal tools every Indian citizen has when a government desk stalls, delays,
-        or refuses routine public service. *(Informational summary — not legal advice.)*
+        or refuses routine public service. *(Informational summary - not legal advice.)*
       </p>
 
       <div className="mt-8 grid gap-4 md:grid-cols-2">

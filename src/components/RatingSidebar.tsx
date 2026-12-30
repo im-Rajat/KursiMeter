@@ -124,7 +124,7 @@ export function RatingSidebar({ profile, onUpdated }: RatingSidebarProps) {
       );
       showToast(data.updated ? "Rating updated!" : "Rating submitted!");
     } catch {
-      setError("Network error — please try again.");
+      setError("Network error - please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -160,7 +160,7 @@ export function RatingSidebar({ profile, onUpdated }: RatingSidebarProps) {
             >
               {profile.tenures.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.termLabel} — {t.holderName}
+                  {t.termLabel} - {t.holderName}
                 </option>
               ))}
             </select>
@@ -205,7 +205,7 @@ export function RatingSidebar({ profile, onUpdated }: RatingSidebarProps) {
           </div>
         </div>
 
-        {/* Optional Sub-Criteria — UNSET until touched (Zero Default-3.0 Bias!) */}
+        {/* Optional Sub-Criteria - UNSET until touched (Zero Default-3.0 Bias!) */}
         <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-800 dark:text-slate-200">

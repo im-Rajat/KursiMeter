@@ -19,12 +19,12 @@ export function ShareCardModal({ profile, open, onClose }: ShareCardModalProps) 
   const scoreText =
     profile.stats.bayesianScore !== null
       ? profile.stats.bayesianScore.toFixed(1)
-      : "—";
+      : "--";
   const shareUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/profile/${profile.slug}`
       : `https://kursimeter.vercel.app/profile/${profile.slug}`;
-  const shareMsg = `${profile.title} — ${scoreText} / 5.0 (${profile.stats.ratingCount} citizen ratings) on KursiMeter. Rate your local chair: ${shareUrl}`;
+  const shareMsg = `${profile.title} - ${scoreText} / 5.0 (${profile.stats.ratingCount} citizen ratings) on KursiMeter. Rate your local chair: ${shareUrl}`;
 
   useEffect(() => {
     if (!open || !canvasRef.current) return;
@@ -156,7 +156,7 @@ export function ShareCardModal({ profile, open, onClose }: ShareCardModalProps) 
       await navigator.clipboard.writeText(shareMsg);
       showToast("Share text copied!");
     } catch {
-      showToast("Could not copy — please copy manually.");
+      showToast("Could not copy - please copy manually.");
     }
   }
 
@@ -179,7 +179,7 @@ export function ShareCardModal({ profile, open, onClose }: ShareCardModalProps) 
           </h3>
         </div>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          People don&apos;t share raw links — download this crisp card for WhatsApp or X.
+          People don&apos;t share raw links - download this crisp card for WhatsApp or X.
         </p>
 
         <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 shadow-sm dark:border-slate-700">

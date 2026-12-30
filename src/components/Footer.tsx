@@ -11,7 +11,7 @@ export function Footer() {
               {APP_NAME}
             </span>
             <p className="mt-2 max-w-xs text-xs leading-relaxed text-stone-500 dark:text-stone-400">
-              Independent public report cards for every chair in India — MPs, MLAs,
+              Independent public report cards for every chair in India - MPs, MLAs,
               Corporators, DM/Collector, GST, Police &amp; Municipal offices. Fact and
               opinion are always kept separate.
             </p>

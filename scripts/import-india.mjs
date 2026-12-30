@@ -4,7 +4,7 @@ import crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
 
 /**
- * KursiMeter — Real All-India Bulk Importer
+ * KursiMeter - Real All-India Bulk Importer
  * -----------------------------------------
  * Imports verified, MIT-licensed & source-cited civic records into Supabase:
  *   - 540 Lok Sabha MPs + 242 Rajya Sabha MPs + 4,099 MLAs + 414 MLCs
@@ -300,8 +300,8 @@ function buildOfficialRecord(p, pctInfo) {
     summaryNote: pctInfo
       ? isMinister
         ? "Ranked ONLY against fellow Ministers (exempt from attendance & question metrics)."
-        : "Computed strictly from Digital Sansad parliamentary metrics — never mixed with citizen votes."
-      : "Public affidavit & profile facts cited per field — kept strictly separate from citizen votes.",
+        : "Computed strictly from Digital Sansad parliamentary metrics - never mixed with citizen votes."
+      : "Public affidavit & profile facts cited per field - kept strictly separate from citizen votes.",
     fields: fields.slice(0, 8),
     declaredCasesCount: Number.isFinite(casesCount) && casesCount > 0 ? casesCount : 0,
     declaredCasesNote:
@@ -650,7 +650,7 @@ for (const info of districtMap.values()) {
         cohortLabel: `${tpl.role} Offices`,
         metricsUsedCount: 0,
         summaryNote:
-          "Permanent institutional office card — rate actual service experience. Individual officer transfers can be logged under separate tenures.",
+          "Permanent institutional office card - rate actual service experience. Individual officer transfers can be logged under separate tenures.",
         fields,
       },
       official_reply: null,

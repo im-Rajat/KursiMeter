@@ -133,7 +133,7 @@ export function computeProfileStats(
     }))
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 
-  // Sub-criteria averages — ONLY includes submissions where user actually set that criterion!
+  // Sub-criteria averages - ONLY includes submissions where user actually set that criterion!
   const criteriaDefs = CRITERIA_BY_ROLE[profile.roleCategory] ?? [];
   const criteriaAverages: CriterionAverage[] = criteriaDefs.map((def) => {
     let sum = 0;

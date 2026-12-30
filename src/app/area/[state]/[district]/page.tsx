@@ -24,7 +24,7 @@ export async function generateMetadata({
   const stateName = slugToTitle(state);
   const districtName = slugToTitle(district);
   return {
-    title: `${districtName}, ${stateName} Report Card — MP, MLA, DM, GST, Police & Municipal`,
+    title: `${districtName}, ${stateName} Report Card - MP, MLA, DM, GST, Police & Municipal`,
     description: `Check and rate every elected representative and permanent public office in ${districtName}, ${stateName} on KursiMeter (0–5 Citizen Meter, separate from verified public records).`,
   };
 }
@@ -89,7 +89,7 @@ export default async function DistrictReportCardPage({
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-stone-600 dark:text-stone-300">
           Every representative and public office serving {resolvedDistrict} in one shareable
-          report card — compare official records separately from real citizen ratings.
+          report card - compare official records separately from real citizen ratings.
         </p>
 
         <div className="mt-5 flex flex-wrap gap-3 border-t border-[#efe9de] pt-4 text-xs font-bold text-stone-700 dark:border-stone-800 dark:text-stone-200">

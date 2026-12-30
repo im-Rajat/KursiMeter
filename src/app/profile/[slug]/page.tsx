@@ -20,9 +20,9 @@ export async function generateMetadata({
       : "Unrated";
   return {
     title: `${profile.title} (${score})`,
-    description: `${profile.subtitle} — ${score} from ${profile.stats.ratingCount} citizen ratings on KursiMeter.`,
+    description: `${profile.subtitle} - ${score} from ${profile.stats.ratingCount} citizen ratings on KursiMeter.`,
     openGraph: {
-      title: `${profile.title} — ${score} on KursiMeter`,
+      title: `${profile.title} - ${score} on KursiMeter`,
       description: `Rate on a 0.0–5.0 scale and inspect verified public records separately.`,
     },
   };

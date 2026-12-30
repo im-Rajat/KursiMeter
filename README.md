@@ -1,19 +1,19 @@
 # KursiMeter
 
 > **Every chair has a report card.**  
-> A non-partisan civic transparency platform where Indian citizens can rate **both elected representatives** (MP, MLA, MLC, Corporator) **and permanent public offices** (DM/Collector, GST Office, Police/SP, Municipal Corporation) on a strict **0.0–5.0 meter** — kept strictly separate from verified public records — hosted for **₹0/month**.
+> A non-partisan civic transparency platform where Indian citizens can rate **both elected representatives** (MP, MLA, MLC, Corporator) **and permanent public offices** (DM/Collector, GST Office, Police/SP, Municipal Corporation) on a strict **0.0–5.0 meter** - kept strictly separate from verified public records - hosted for **₹0/month**.
 
 **Live App:** [https://kursimeter.vercel.app](https://kursimeter.vercel.app)  
 **Redirect Link:** `https://im-rajat.github.io/KursiMeter/` *(deployed from `./redirect` via GitHub Actions)*  
-**Current Dataset:** **8,463 real, source-cited profiles** across **37 States/UTs & 1,118 districts** (`540` Lok Sabha MPs · `242` Rajya Sabha MPs · `4,099` MLAs · `414` MLCs · `3,168` District Offices) — with **70/70 Delhi MLAs** and **Puducherry MLAs** mapped to their official districts.
+**Current Dataset:** **8,463 real, source-cited profiles** across **37 States/UTs & 1,118 districts** (`540` Lok Sabha MPs · `242` Rajya Sabha MPs · `4,099` MLAs · `414` MLCs · `3,168` District Offices) - with **70/70 Delhi MLAs** and **Puducherry MLAs** mapped to their official districts.
 
 ---
 
 **Full End-to-End Guide (Architecture, Infra & Roadmap):** [docs/GUIDE.md](./docs/GUIDE.md)
 
-## What exactly KursiMeter is?
+## What is KursiMeter?
 
-> *"I built **KursiMeter** so anyone in India can check and rate the public office they actually deal with — whether that's their MP, MLA, DM, GST office, Police, or Municipal Corporation. It runs completely free (₹0/month) using Next.js, TypeScript, Tailwind CSS, Supabase Postgres, Cloudflare Turnstile, and Vercel. Unlike other rating sites, it keeps **official facts** (Digital Sansad attendance, questions, debates, and Election Commission affidavits) completely separate from **citizen opinion scores (0.0–5.0)**, tracks **officer tenures** so transfers never erase history, prevents bots and vote manipulation with **Turnstile + salted hashes + Bayesian math**, and lets people download clean report cards to share on WhatsApp or X."*
+> *"I built **KursiMeter** so anyone in India can check and rate the public office they actually deal with - whether that's their MP, MLA, DM, GST office, Police, or Municipal Corporation. It runs completely free (₹0/month) using Next.js, TypeScript, Tailwind CSS, Supabase Postgres, Cloudflare Turnstile, and Vercel. Unlike other rating sites, it keeps **official facts** (Digital Sansad attendance, questions, debates, and Election Commission affidavits) completely separate from **citizen opinion scores (0.0–5.0)**, tracks **officer tenures** so transfers never erase history, prevents bots and vote manipulation with **Turnstile + salted hashes + Bayesian math**, and lets people download clean report cards to share on WhatsApp or X."*
 
 ---
 
@@ -22,9 +22,9 @@
 | Layer | Technology | Why We Chose It (₹0 Cost) |
 | :--- | :--- | :--- |
 | **Frontend + Backend** | **Next.js 15 (App Router) + TypeScript** | One repo for UI, server-rendered SEO pages (so Google ranks searches like *"GST office Noida rating"*), dynamic Open Graph preview images, and secure backend API routes. |
-| **Styling & Design** | **Tailwind CSS v4 + Custom Editorial CSS** | Warm paper (`#F6F2EA`), ink (`#171614`), civic vermilion (`#D9480F`), and forest-teal (`#0F766E`) — distinctive from generic blue/dark SaaS templates, with full Light & Dark mode. Zero external font downloads needed. |
+| **Styling & Design** | **Tailwind CSS v4 + Custom Editorial CSS** | Warm paper (`#F6F2EA`), ink (`#171614`), civic vermilion (`#D9480F`), and forest-teal (`#0F766E`) - distinctive from generic blue/dark SaaS templates, with full Light & Dark mode. Zero external font downloads needed. |
 | **Database** | **Supabase Free Tier (PostgreSQL, Mumbai `ap-south-1`)** | 500 MB free Postgres DB. All 8,463 profiles take only ~2–5 MB (~1% of the free limit), leaving room for **500,000+ citizen ratings**. Uses Supabase's new `sb_publishable_...` / `sb_secret_...` API keys + Row Level Security (RLS). |
-| **Bot & Spam Defense** | **Cloudflare Turnstile (Free) + Salted SHA-256 Hash + Rate Limit (Upstash-ready)** | Blocks bots without annoying image puzzles. Stores only a one-way salted hash of an anonymous HttpOnly cookie + coarsened IP prefix — **never stores raw IP addresses**. `checkRateLimitDistributed` automatically uses **Upstash Redis Free** when env vars are set (otherwise falls back to in-memory). |
+| **Bot & Spam Defense** | **Cloudflare Turnstile (Free) + Salted SHA-256 Hash + Rate Limit (Upstash-ready)** | Blocks bots without annoying image puzzles. Stores only a one-way salted hash of an anonymous HttpOnly cookie + coarsened IP prefix - **never stores raw IP addresses**. `checkRateLimitDistributed` automatically uses **Upstash Redis Free** when env vars are set (otherwise falls back to in-memory). |
 | **Validation & Icons** | **Zod + Lucide React** | Zod strictly validates every API request (`0.0–5.0` in `0.5` steps, max 3 tags, max 300-char review, valid URLs). Lucide provides crisp, lightweight SVG icons. |
 | **Hosting & Redirect** | **Vercel Hobby (`bom1` Mumbai) + GitHub Pages Redirect** | Auto-deploys Next.js on every `git push` to `main`. Pinned to **`bom1` (Mumbai)** next to Supabase `ap-south-1` for ultra-low latency. `.github/workflows/pages-redirect.yml` publishes only `./redirect` to `im-rajat.github.io/KursiMeter/`. |
 | **Live PIN & News Enrichment** | **India Post API + Google News RSS + Lazy Extra API** | Free `api.postalpincode.in` resolves all **19,000+ Indian PIN codes**. Live **Google News India RSS** surfaces *In the News* chairs & per-neta headlines. On-demand `/api/profiles/[slug]/extra` serves portraits, Minister portfolios, career/terms, CAG audit PDFs, and case-by-case court cases with **0 extra Supabase storage**. |
@@ -50,12 +50,12 @@ flowchart TD
 ```
 
 ### Data Architecture (Separating Offices From People)
-- **`profiles`** — Elected reps (`MP`, `MLA`, `MLC`, `CORPORATOR`) and permanent institutional offices (`DM`, `GST`, `POLICE`, `MUNICIPAL`), plus `official_record` JSON (source-cited facts) and optional `official_reply`.
-- **`tenures`** — Links every profile to specific terms or officer tenures (`2024–2029`, `Aug 2025 – Present`, `Permanent Office`) so bureaucrat transfers never wipe an office's past history.
-- **`ratings`** — `0.0–5.0` score (`0.5` steps), optional touched-only `criteria_scores` JSON, up to 3 preset tags, 300-char experience note, `voter_hash`. **Unique constraint `(profile_id, voter_hash)`** means 1 active rating per voter per chair (updatable anytime, never duplicates).
-- **`rating_helpful`** — Upvote tracking for helpful citizen feedback (1 per voter).
-- **`reports`** — Independent abuse/spam/doxxing/defamation reports. **3+ independent flags automatically hide a review** pending moderation.
-- **`submission_requests`** — Crowd-submitted *"Add Chair"*, *"Report Transfer"*, or *"Factual Correction"* queue for admin verification.
+- **`profiles`** - Elected reps (`MP`, `MLA`, `MLC`, `CORPORATOR`) and permanent institutional offices (`DM`, `GST`, `POLICE`, `MUNICIPAL`), plus `official_record` JSON (source-cited facts) and optional `official_reply`.
+- **`tenures`** - Links every profile to specific terms or officer tenures (`2024–2029`, `Aug 2025 – Present`, `Permanent Office`) so bureaucrat transfers never wipe an office's past history.
+- **`ratings`** - `0.0–5.0` score (`0.5` steps), optional touched-only `criteria_scores` JSON, up to 3 preset tags, 300-char experience note, `voter_hash`. **Unique constraint `(profile_id, voter_hash)`** means 1 active rating per voter per chair (updatable anytime, never duplicates).
+- **`rating_helpful`** - Upvote tracking for helpful citizen feedback (1 per voter).
+- **`reports`** - Independent abuse/spam/doxxing/defamation reports. **3+ independent flags automatically hide a review** pending moderation.
+- **`submission_requests`** - Crowd-submitted *"Add Chair"*, *"Report Transfer"*, or *"Factual Correction"* queue for admin verification.
 
 *(Full PostgreSQL DDL + Row Level Security policies: [sql/schema.sql](./sql/schema.sql))*
 
@@ -66,24 +66,24 @@ flowchart TD
 Before building KursiMeter, we analyzed existing Indian civic platforms (**JanRate** and **RankYourPolitician**) and deliberately fixed their biggest flaws:
 
 1. **Dual Un-Merged Score Axes (Fact vs. Opinion)**
-   - **Official Record (Teal):** Digital Sansad attendance, questions, debates, Election Commission/MyNeta Form 26 affidavits, assets, liabilities, education, and declared pending cases — with **source URL + as-of date on every field**. Pending cases are informational only and **never scored**.
-   - **Citizen Meter (Semicircular `0.0–5.0` Dial):** Subjective service feedback — never blended into an opaque single number.
+   - **Official Record (Teal):** Digital Sansad attendance, questions, debates, Election Commission/MyNeta Form 26 affidavits, assets, liabilities, education, and declared pending cases - with **source URL + as-of date on every field**. Pending cases are informational only and **never scored**.
+   - **Citizen Meter (Semicircular `0.0–5.0` Dial):** Subjective service feedback - never blended into an opaque single number.
 2. **Fixes the "Minister Skew" Bug**
-   - Union Ministers are exempt from parliamentary attendance & question counts. Scoring them with 1 metric against backbenchers' 3 metrics breaks leaderboards — KursiMeter ranks **Ministers** and **Legislators** in **separate cohorts**.
+   - Union Ministers are exempt from parliamentary attendance & question counts. Scoring them with 1 metric against backbenchers' 3 metrics breaks leaderboards - KursiMeter ranks **Ministers** and **Legislators** in **separate cohorts**.
 3. **Fixes Sub-Criteria Default Bias**
    - Optional sub-criteria sliders stay **unset until the user actively touches them** (so skipping a criterion never injects a fake `3.0` average).
 4. **Fair Bayesian Ranking + Minimum Vote Threshold**
    - Formula: `(v / (v + 8)) × R + (8 / (v + 8)) × C`
-   - Profiles need **5+ ratings** to enter ranked sorting — so `1 vote of 5.0` never outranks `40 votes of 4.4`.
+   - Profiles need **5+ ratings** to enter ranked sorting - so `1 vote of 5.0` never outranks `40 votes of 4.4`.
 5. **Original Visual Identity & Clean Discovery**
    - Warm ivory editorial report-card layout with a custom **semicircular SVG `MeterGauge` dial**, split hero featuring the unified **`HeroSpotlightCard`** (*In the News* carousel + inline 10-second `0.0–5.0` quick-rating), real-only **`LiveActivityStrip`** (hidden when 0 votes), 3-card **Civic Pulse** spotlight strip, **single non-duplicate filter bar** (`All` / `Elected` / `Public Offices` + `State / UT`, `District / Constituency`, `Role Category` + removable active chips + one-click sort tabs), exact-match district filtering with **elected-first sorting**, 2-column horizontal report cards with inviting early-voter framing (`Be 1st to rate` / `Early signal`), **clickable 36-tile India State & UT Map (`IndiaStateGrid`)**, and full Light/Dark + **`EN / हिन्दी`** mode.
 6. **Practical Civic & Sharing Tools**
-   - **`/area/[state]/[district]`** — Shareable District Report Card grouping every MP, MLA/MLC & permanent office for a district (e.g. `/area/delhi/east-delhi`).
-   - **`/who` (Who Fixes It?)** — Problem-first wizard covering 8 common issues (roads, garbage, land mutation, certificates, GST refunds, FIR refusal, highways, state schemes) with step-by-step **escalation ladders** and official portals.
-   - **`/compare`** — Responsive side-by-side comparison of **up to 3 chairs** with live search across all **8,463 profiles**, persistent floating bottom tray, shareable `?slugs=` links, and **1200×630 PNG / WhatsApp comparison card export**.
-   - **Independent Public Benchmarks** — Links directly to PRS India, ADR/MyNeta, CSDS–Lokniti, India Today Mood of the Nation, CPGRAMS, CAG Audit Reports & GST Grievance Portal inside the Official Record card (never merged into Citizen Meter).
-   - **Privacy, Anti-Brigading & Legal Safety** — DPDP Act 2023-aligned `/privacy`, IT Rules 2021-aligned `/grievance` Right of Reply, `/guidelines` charter, English/Hinglish PII filter (blocks phone numbers, emails, Aadhaar-like 12-digit numbers), password-gated **`/admin`** console (`/moderation` redirects to `/admin`) with **Brigading / Velocity Spike Alerts** (5+ identical `0.0` or `5.0` votes in 60 min), and direct **`Update Current Officer / Transfer`** button on permanent offices.
-   - **Shareable Report Cards & PWA** — Download crisp PNG cards for WhatsApp/X right in the browser, automatic dynamic Open Graph preview images, and installable `manifest.webmanifest`.
+   - **`/area/[state]/[district]`** - Shareable District Report Card grouping every MP, MLA/MLC & permanent office for a district (e.g. `/area/delhi/east-delhi`).
+   - **`/who` (Who Fixes It?)** - Problem-first wizard covering 8 common issues (roads, garbage, land mutation, certificates, GST refunds, FIR refusal, highways, state schemes) with step-by-step **escalation ladders** and official portals.
+   - **`/compare`** - Responsive side-by-side comparison of **up to 3 chairs** with live search across all **8,463 profiles**, persistent floating bottom tray, shareable `?slugs=` links, and **1200×630 PNG / WhatsApp comparison card export**.
+   - **Independent Public Benchmarks** - Links directly to PRS India, ADR/MyNeta, CSDS–Lokniti, India Today Mood of the Nation, CPGRAMS, CAG Audit Reports & GST Grievance Portal inside the Official Record card (never merged into Citizen Meter).
+   - **Privacy, Anti-Brigading & Legal Safety** - DPDP Act 2023-aligned `/privacy`, IT Rules 2021-aligned `/grievance` Right of Reply, `/guidelines` charter, English/Hinglish PII filter (blocks phone numbers, emails, Aadhaar-like 12-digit numbers), password-gated **`/admin`** console (`/moderation` redirects to `/admin`) with **Brigading / Velocity Spike Alerts** (5+ identical `0.0` or `5.0` votes in 60 min), and direct **`Update Current Officer / Transfer`** button on permanent offices.
+   - **Shareable Report Cards & PWA** - Download crisp PNG cards for WhatsApp/X right in the browser, automatic dynamic Open Graph preview images, and installable `manifest.webmanifest`.
 
 ---
 
@@ -169,10 +169,10 @@ npm run dev
 ```
 
 Useful scripts:
-- `npm run typecheck` — TypeScript check (`tsc --noEmit`)
-- `npm run build` — Production Next.js build
-- `npm run seed:supabase` — Seed Phase 1 demo profiles (optional)
-- `node scripts/import-india.mjs --data-dir "<seed-folder>"` — Import/update real All-India profiles into Supabase (add `--clear-demo` once to remove demo profiles)
+- `npm run typecheck` - TypeScript check (`tsc --noEmit`)
+- `npm run build` - Production Next.js build
+- `npm run seed:supabase` - Seed Phase 1 demo profiles (optional)
+- `node scripts/import-india.mjs --data-dir "<seed-folder>"` - Import/update real All-India profiles into Supabase (add `--clear-demo` once to remove demo profiles)
 
 ---
 
@@ -196,4 +196,4 @@ Never commit `.env` or `.env.local` (both are gitignored). If any secret key is 
 ---
 
 ## Disclaimer
-Citizen ratings represent subjective individual experiences — not official evaluations, legal findings, or election endorsements. Declared pending court cases shown on profiles are informational only, are not convictions, and are never factored into any score.
+Citizen ratings represent subjective individual experiences - not official evaluations, legal findings, or election endorsements. Declared pending court cases shown on profiles are informational only, are not convictions, and are never factored into any score.

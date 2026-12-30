@@ -262,7 +262,7 @@ export const WHO_ISSUES: WhoIssue[] = [
       "State Urban Dev. Portal / CPGRAMS",
     ],
     whatYouCanDo:
-      "File a geotagged complaint on your city's municipal app or helpline first. Do not confuse city potholes with your MP's role — MPs only handle national highways or MPLADS proposals.",
+      "File a geotagged complaint on your city's municipal app or helpline first. Do not confuse city potholes with your MP's role - MPs only handle national highways or MPLADS proposals.",
     portalHint: "Swachhata App / State CM Helpline",
   },
   {
@@ -367,7 +367,7 @@ export const WHO_ISSUES: WhoIssue[] = [
       "CPGRAMS (pgportal.gov.in)",
     ],
     whatYouCanDo:
-      "For NHAI, railways, passports, post offices, or central funds, your MP and CPGRAMS are the right constitutional levers — not your ward corporator.",
+      "For NHAI, railways, passports, post offices, or central funds, your MP and CPGRAMS are the right constitutional levers - not your ward corporator.",
     portalHint: "pgportal.gov.in",
   },
   {

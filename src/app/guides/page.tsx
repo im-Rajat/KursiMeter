@@ -13,7 +13,7 @@ const GUIDES = [
     title: "How to File an RTI in 5 Minutes",
     steps: [
       "Identify the exact Public Authority (central ministry, state dept, municipality, or collectorate).",
-      "Write crisp factual questions — ask for records, dates, bills, or file notings (not opinions).",
+      "Write crisp factual questions - ask for records, dates, bills, or file notings (not opinions).",
       "Submit online at rtionline.gov.in (₹10 fee; free for BPL) or by postal order / court fee stamp.",
       "Save the registration number. If no reply comes in 30 days, file a First Appeal inside 30 days.",
     ],
@@ -61,7 +61,7 @@ export default function GuidesPage() {
         Practical Citizen Guides
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-stone-600 dark:text-stone-300">
-        Short, step-by-step playbooks to get real public work done — plus direct links to
+        Short, step-by-step playbooks to get real public work done - plus direct links to
         official audit reports.
       </p>
 

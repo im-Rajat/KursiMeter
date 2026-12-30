@@ -60,7 +60,7 @@ export function checkReviewText(text: string): TextModerationResult {
     if (pattern.test(normalized)) {
       return {
         ok: false,
-        reason: "Please keep feedback factual and respectful — avoid abusive or profane terms.",
+        reason: "Please keep feedback factual and respectful - avoid abusive or profane terms.",
       };
     }
   }

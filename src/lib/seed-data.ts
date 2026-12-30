@@ -41,7 +41,7 @@ export const SEED_PROFILES: ProfileRecord[] = [
       cohortLabel: "Lok Sabha Backbenchers (Demo)",
       metricsUsedCount: 3,
       summaryNote:
-        "Illustrative sample official record axis — kept strictly separate from citizen opinion.",
+        "Illustrative sample official record axis - kept strictly separate from citizen opinion.",
       fields: [
         {
           label: "Attendance",
@@ -398,7 +398,7 @@ export const SEED_PROFILES: ProfileRecord[] = [
       cohortLabel: "District Magistrate Offices",
       metricsUsedCount: 0,
       summaryNote:
-        "Public offices are tracked by verified office info & tenure logs — citizen scores reflect actual service experiences.",
+        "Public offices are tracked by verified office info & tenure logs - citizen scores reflect actual service experiences.",
       fields: [
         {
           label: "Coverage",
@@ -521,7 +521,7 @@ export const SEED_PROFILES: ProfileRecord[] = [
     address: "GST Bhawan, Sector 148, Noida (Demo Listing)",
     officialPortalUrl: "https://selfservice.gstsystem.in",
     roleExplainer:
-      "Handles GST registration verification, refund processing, tax notices, and compliance queries. Central GST tax rates are decided by the GST Council — NOT by local ward offices.",
+      "Handles GST registration verification, refund processing, tax notices, and compliance queries. Central GST tax rates are decided by the GST Council - NOT by local ward offices.",
     cohortGroup: "office",
     isDemo: true,
     officialRecord: {
@@ -587,7 +587,7 @@ export const SEED_PROFILES: ProfileRecord[] = [
       percentile: null,
       cohortLabel: "GST / Tax Offices",
       metricsUsedCount: 0,
-      summaryNote: "Institutional office listing — share factual service experience.",
+      summaryNote: "Institutional office listing - share factual service experience.",
       fields: [
         {
           label: "Coverage",
@@ -877,7 +877,7 @@ function daysAgo(days: number): string {
 }
 
 export const SEED_RATINGS: CitizenRating[] = [
-  // Varanasi MP (12 demo ratings — polarized mix showing 0★ bucket & trend!)
+  // Varanasi MP (12 demo ratings - polarized mix showing 0★ bucket & trend!)
   { id: "r-vns-1", profileId: "prof-mp-varanasi", tenureId: "ten-mp-vns-1", overallScore: 4.5, criteriaScores: { development: 5, parliament: 4 }, tags: ["Major Infra Delivered", "Active in Parliament"], reviewText: "Station approach road and highway connector genuinely cut commute time from PIN 221002.", serviceContext: "Local Infra", voterHash: "demo-1", isVerifiedCitizen: true, helpfulCount: 6, flagCount: 0, status: "published", createdAt: daysAgo(5), updatedAt: daysAgo(5) },
   { id: "r-vns-2", profileId: "prof-mp-varanasi", tenureId: "ten-mp-vns-1", overallScore: 5, criteriaScores: { development: 5, availability: 4 }, tags: ["Major Infra Delivered", "Good MPLADS Usage"], reviewText: "New streetlights and ghat access improvements completed promptly in our ward.", serviceContext: "MPLADS Work", voterHash: "demo-2", isVerifiedCitizen: false, helpfulCount: 4, flagCount: 0, status: "published", createdAt: daysAgo(12), updatedAt: daysAgo(12) },
   { id: "r-vns-3", profileId: "prof-mp-varanasi", tenureId: "ten-mp-vns-1", overallScore: 0, criteriaScores: { availability: 0, integrity: 1 }, tags: ["Rarely Visits Constituency", "Unfulfilled Promises"], reviewText: "Submitted two drainage escalation letters at the facilitation desk; no response after 4 months.", serviceContext: "Grievance", voterHash: "demo-3", isVerifiedCitizen: false, helpfulCount: 7, flagCount: 0, status: "published", createdAt: daysAgo(3), updatedAt: daysAgo(3) },
@@ -889,14 +889,14 @@ export const SEED_RATINGS: CitizenRating[] = [
   { id: "r-vns-9", profileId: "prof-mp-varanasi", tenureId: "ten-mp-vns-1", overallScore: 3, criteriaScores: { parliament: 4 }, tags: ["Active in Parliament"], reviewText: "Decent parliamentary questions; local office turnaround can improve.", serviceContext: "General", voterHash: "demo-9", isVerifiedCitizen: false, helpfulCount: 1, flagCount: 0, status: "published", createdAt: daysAgo(71), updatedAt: daysAgo(71) },
   { id: "r-vns-10", profileId: "prof-mp-varanasi", tenureId: "ten-mp-vns-1", overallScore: 0.5, criteriaScores: { availability: 0 }, tags: ["Rarely Visits Constituency", "Hard to Meet"], reviewText: "Phone helpline rarely connects during working hours.", serviceContext: "Helpline", voterHash: "demo-10", isVerifiedCitizen: false, helpfulCount: 2, flagCount: 0, status: "published", createdAt: daysAgo(14), updatedAt: daysAgo(14) },
 
-  // Lucknow MP (Minister cohort — 7 ratings)
+  // Lucknow MP (Minister cohort - 7 ratings)
   { id: "r-lko-1", profileId: "prof-mp-lucknow-min", tenureId: "ten-mp-lko-1", overallScore: 3.5, criteriaScores: { development: 4, availability: 3 }, tags: ["Major Infra Delivered", "Good MPLADS Usage"], reviewText: "Outer ring road progress helped traffic flow meaningfully.", serviceContext: "Highways", voterHash: "demo-11", isVerifiedCitizen: true, helpfulCount: 3, flagCount: 0, status: "published", createdAt: daysAgo(11), updatedAt: daysAgo(11) },
   { id: "r-lko-2", profileId: "prof-mp-lucknow-min", tenureId: "ten-mp-lko-1", overallScore: 4, criteriaScores: { development: 4, integrity: 4 }, tags: ["Regular Constituency Visits", "Major Infra Delivered"], reviewText: "Office staff responds cleanly with written tracking numbers.", serviceContext: "Grievance", voterHash: "demo-12", isVerifiedCitizen: false, helpfulCount: 2, flagCount: 0, status: "published", createdAt: daysAgo(24), updatedAt: daysAgo(24) },
   { id: "r-lko-3", profileId: "prof-mp-lucknow-min", tenureId: "ten-mp-lko-1", overallScore: 2.5, criteriaScores: { availability: 2 }, tags: ["Hard to Meet"], reviewText: "Ministerial schedule makes direct constituency hearings rare.", serviceContext: "Office Visit", voterHash: "demo-13", isVerifiedCitizen: false, helpfulCount: 4, flagCount: 0, status: "published", createdAt: daysAgo(35), updatedAt: daysAgo(35) },
   { id: "r-lko-4", profileId: "prof-mp-lucknow-min", tenureId: "ten-mp-lko-1", overallScore: 3, criteriaScores: { development: 3.5 }, tags: ["Active in Parliament"], reviewText: "Solid overall infra work; middle-class colony drains still need push.", serviceContext: "Infra", voterHash: "demo-14", isVerifiedCitizen: false, helpfulCount: 1, flagCount: 0, status: "published", createdAt: daysAgo(45), updatedAt: daysAgo(45) },
   { id: "r-lko-5", profileId: "prof-mp-lucknow-min", tenureId: "ten-mp-lko-1", overallScore: 4.5, criteriaScores: { integrity: 4.5, development: 4.5 }, tags: ["Major Infra Delivered", "Strong Local Voice"], reviewText: "Metro and airport expansion timelines stayed largely on track.", serviceContext: "Infra", voterHash: "demo-15", isVerifiedCitizen: true, helpfulCount: 5, flagCount: 0, status: "published", createdAt: daysAgo(8), updatedAt: daysAgo(8) },
 
-  // Bengaluru MLA (High rated — 7 ratings)
+  // Bengaluru MLA (High rated - 7 ratings)
   { id: "r-blr-1", profileId: "prof-mla-bengaluru", tenureId: "ten-mla-blr-1", overallScore: 4.5, criteriaScores: { local_work: 4.5, availability: 5, grievance: 4.5, integrity: 4.5 }, tags: ["Always Available Locally", "Fixed Local Roads & Drains"], reviewText: "Weekly Saturday public meeting actually logs complaints and posts status updates.", serviceContext: "Jan Sampark", voterHash: "demo-16", isVerifiedCitizen: true, helpfulCount: 9, flagCount: 0, status: "published", createdAt: daysAgo(6), updatedAt: daysAgo(6) },
   { id: "r-blr-2", profileId: "prof-mla-bengaluru", tenureId: "ten-mla-blr-1", overallScore: 4, criteriaScores: { local_work: 4, grievance: 4 }, tags: ["Accessible Local Office", "Fast Crisis Support"], reviewText: "Stormwater drain blockage cleared within 2 days during rains.", serviceContext: "Drainage", voterHash: "demo-17", isVerifiedCitizen: true, helpfulCount: 4, flagCount: 0, status: "published", createdAt: daysAgo(15), updatedAt: daysAgo(15) },
   { id: "r-blr-3", profileId: "prof-mla-bengaluru", tenureId: "ten-mla-blr-1", overallScore: 5, criteriaScores: { availability: 5, integrity: 5 }, tags: ["Always Available Locally", "Delivered State Schemes"], reviewText: "Primary health clinic upgrade finished ahead of schedule.", serviceContext: "Healthcare", voterHash: "demo-18", isVerifiedCitizen: false, helpfulCount: 6, flagCount: 0, status: "published", createdAt: daysAgo(29), updatedAt: daysAgo(29) },
@@ -908,7 +908,7 @@ export const SEED_RATINGS: CitizenRating[] = [
   { id: "r-noida-1", profileId: "prof-mla-noida", tenureId: "ten-mla-noida-1", overallScore: 2, criteriaScores: { local_work: 2, grievance: 1.5 }, tags: ["Poor Local Roads / Drainage", "Incomplete Local Works"], reviewText: "Service road resurfacing stopped halfway before monsoon.", serviceContext: "Roads", voterHash: "demo-22", isVerifiedCitizen: true, helpfulCount: 5, flagCount: 0, status: "published", createdAt: daysAgo(7), updatedAt: daysAgo(7) },
   { id: "r-noida-2", profileId: "prof-mla-noida", tenureId: "ten-mla-noida-1", overallScore: 3.5, criteriaScores: { availability: 3.5 }, tags: ["Accessible Local Office"], reviewText: "Office staff is polite and forwarded our electricity feeder complaint.", serviceContext: "Electricity", voterHash: "demo-23", isVerifiedCitizen: false, helpfulCount: 2, flagCount: 0, status: "published", createdAt: daysAgo(22), updatedAt: daysAgo(22) },
   { id: "r-noida-3", profileId: "prof-mla-noida", tenureId: "ten-mla-noida-1", overallScore: 1.5, criteriaScores: { grievance: 1 }, tags: ["Ignored Citizen Complaints", "Only Seen During Elections"], reviewText: "Three follow-ups sent about broken streetlights near Sector 19.", serviceContext: "Streetlights", voterHash: "demo-24", isVerifiedCitizen: false, helpfulCount: 4, flagCount: 0, status: "published", createdAt: daysAgo(14), updatedAt: daysAgo(14) },
-  { id: "r-noida-4", profileId: "prof-mla-noida", tenureId: "ten-mla-noida-1", overallScore: 3, criteriaScores: { local_work: 3 }, tags: ["Delivered State Schemes"], reviewText: "Mixed performance — parks are decent, inner drains clog easily.", serviceContext: "Civic Work", voterHash: "demo-25", isVerifiedCitizen: false, helpfulCount: 1, flagCount: 0, status: "published", createdAt: daysAgo(48), updatedAt: daysAgo(48) },
+  { id: "r-noida-4", profileId: "prof-mla-noida", tenureId: "ten-mla-noida-1", overallScore: 3, criteriaScores: { local_work: 3 }, tags: ["Delivered State Schemes"], reviewText: "Mixed performance - parks are decent, inner drains clog easily.", serviceContext: "Civic Work", voterHash: "demo-25", isVerifiedCitizen: false, helpfulCount: 1, flagCount: 0, status: "published", createdAt: daysAgo(48), updatedAt: daysAgo(48) },
   { id: "r-noida-5", profileId: "prof-mla-noida", tenureId: "ten-mla-noida-1", overallScore: 2.5, criteriaScores: { availability: 2 }, tags: ["Incomplete Local Works"], reviewText: "Community center renovation delayed by 8 months.", serviceContext: "Local Infra", voterHash: "demo-26", isVerifiedCitizen: false, helpfulCount: 2, flagCount: 0, status: "published", createdAt: daysAgo(60), updatedAt: daysAgo(60) },
 
   // Faridabad MLA (5 ratings)
@@ -918,7 +918,7 @@ export const SEED_RATINGS: CitizenRating[] = [
   { id: "r-fbdmla-4", profileId: "prof-mla-faridabad", tenureId: "ten-mla-fbd-1", overallScore: 0.5, criteriaScores: { local_work: 0.5 }, tags: ["Poor Local Roads / Drainage"], reviewText: "Unpaved stretches remain untouched despite multiple petitions.", serviceContext: "Roads", voterHash: "demo-30", isVerifiedCitizen: false, helpfulCount: 4, flagCount: 0, status: "published", createdAt: daysAgo(52), updatedAt: daysAgo(52) },
   { id: "r-fbdmla-5", profileId: "prof-mla-faridabad", tenureId: "ten-mla-fbd-1", overallScore: 2.5, criteriaScores: { availability: 3 }, tags: ["Fast Crisis Support"], reviewText: "Helped restore transformer faster during peak summer outage.", serviceContext: "Electricity", voterHash: "demo-31", isVerifiedCitizen: true, helpfulCount: 2, flagCount: 0, status: "published", createdAt: daysAgo(4), updatedAt: daysAgo(4) },
 
-  // DM Gautam Buddha Nagar (6 ratings — split across 2 tenures!)
+  // DM Gautam Buddha Nagar (6 ratings - split across 2 tenures!)
   { id: "r-dmgbn-1", profileId: "prof-dm-gbn", tenureId: "ten-dm-gbn-current", overallScore: 3.5, criteriaScores: { speed: 3.5, conduct: 4, red_tape: 3 }, tags: ["Effective Jan Sunwai", "Helpful Staff / Desk"], reviewText: "Morning Jan Sunwai actually issues written tracking slips now.", serviceContext: "Jan Sunwai", voterHash: "demo-32", isVerifiedCitizen: true, helpfulCount: 7, flagCount: 0, status: "published", createdAt: daysAgo(4), updatedAt: daysAgo(4) },
   { id: "r-dmgbn-2", profileId: "prof-dm-gbn", tenureId: "ten-dm-gbn-current", overallScore: 2, criteriaScores: { speed: 1.5, red_tape: 2 }, tags: ["Slow Land / Revenue Work", "Repeated Visits Needed"], reviewText: "Domicile certificate took 24 days instead of 7 despite complete docs.", serviceContext: "Certificate", voterHash: "demo-33", isVerifiedCitizen: false, helpfulCount: 5, flagCount: 0, status: "published", createdAt: daysAgo(13), updatedAt: daysAgo(13) },
   { id: "r-dmgbn-3", profileId: "prof-dm-gbn", tenureId: "ten-dm-gbn-current", overallScore: 4, criteriaScores: { fairness: 4, conduct: 4 }, tags: ["Smooth Online Tracking", "Clean & Fair Process"], reviewText: "RTPS first appeal moved my file in 4 working days without middlemen.", serviceContext: "RTPS Appeal", voterHash: "demo-34", isVerifiedCitizen: true, helpfulCount: 8, flagCount: 0, status: "published", createdAt: daysAgo(21), updatedAt: daysAgo(21) },
@@ -953,12 +953,12 @@ export const SEED_RATINGS: CitizenRating[] = [
   { id: "r-polv-4", profileId: "prof-police-varanasi", tenureId: "ten-pol-vns-current", overallScore: 2, criteriaScores: { fairness: 2 }, tags: ["Unexplained File Delays"], reviewText: "Traffic bottleneck near chowk gets cleared inconsistently.", serviceContext: "Traffic", voterHash: "demo-55", isVerifiedCitizen: false, helpfulCount: 2, flagCount: 0, status: "published", createdAt: daysAgo(43), updatedAt: daysAgo(43) },
   { id: "r-polv-5", profileId: "prof-police-varanasi", tenureId: "ten-pol-vns-current", overallScore: 3.5, criteriaScores: { speed: 3.5 }, tags: ["Smooth Online Tracking"], reviewText: "Online tenant verification portal saved a station visit.", serviceContext: "Verification", voterHash: "demo-56", isVerifiedCitizen: false, helpfulCount: 3, flagCount: 0, status: "published", createdAt: daysAgo(59), updatedAt: daysAgo(59) },
 
-  // Municipal Lucknow (3 ratings — below ranking threshold!)
+  // Municipal Lucknow (3 ratings - below ranking threshold!)
   { id: "r-munil-1", profileId: "prof-muni-lucknow", tenureId: "ten-muni-lko-current", overallScore: 3.5, criteriaScores: { fairness: 3.5, conduct: 3.5 }, tags: ["Cleanliness & Civic Upkeep", "Smooth Online Tracking"], reviewText: "Door-to-door pickup is consistent in Gomti Nagar blocks.", serviceContext: "Sanitation", voterHash: "demo-57", isVerifiedCitizen: false, helpfulCount: 2, flagCount: 0, status: "published", createdAt: daysAgo(12), updatedAt: daysAgo(12) },
   { id: "r-munil-2", profileId: "prof-muni-lucknow", tenureId: "ten-muni-lko-current", overallScore: 2, criteriaScores: { speed: 2 }, tags: ["Waterlogging & Garbage Issues"], reviewText: "Waterlogging still takes half a day to clear after heavy showers.", serviceContext: "Drainage", voterHash: "demo-58", isVerifiedCitizen: false, helpfulCount: 1, flagCount: 0, status: "published", createdAt: daysAgo(25), updatedAt: daysAgo(25) },
 
-  // Chennai MLA (2 ratings — demonstrates small-N guardrail!)
-  { id: "r-chn-1", profileId: "prof-mla-chennai", tenureId: "ten-mla-chn-1", overallScore: 5, criteriaScores: { local_work: 5 }, tags: ["Fixed Local Roads & Drains"], reviewText: "Sample single high rating — should NOT top leaderboards until 5+ ratings arrive!", serviceContext: "Roads", voterHash: "demo-59", isVerifiedCitizen: false, helpfulCount: 0, flagCount: 0, status: "published", createdAt: daysAgo(9), updatedAt: daysAgo(9) },
+  // Chennai MLA (2 ratings - demonstrates small-N guardrail!)
+  { id: "r-chn-1", profileId: "prof-mla-chennai", tenureId: "ten-mla-chn-1", overallScore: 5, criteriaScores: { local_work: 5 }, tags: ["Fixed Local Roads & Drains"], reviewText: "Sample single high rating - should NOT top leaderboards until 5+ ratings arrive!", serviceContext: "Roads", voterHash: "demo-59", isVerifiedCitizen: false, helpfulCount: 0, flagCount: 0, status: "published", createdAt: daysAgo(9), updatedAt: daysAgo(9) },
   { id: "r-chn-2", profileId: "prof-mla-chennai", tenureId: "ten-mla-chn-1", overallScore: 4, criteriaScores: { availability: 4 }, tags: ["Accessible Local Office"], reviewText: "Office staff responded politely on WhatsApp helpline.", serviceContext: "Office", voterHash: "demo-60", isVerifiedCitizen: false, helpfulCount: 1, flagCount: 0, status: "published", createdAt: daysAgo(18), updatedAt: daysAgo(18) },
 ];
 

@@ -160,7 +160,7 @@ export function CompareClient({ initialProfiles }: CompareClientProps) {
                     await navigator.clipboard.writeText(window.location.href);
                     showToast("Comparison link copied!");
                   } catch {
-                    showToast("Copy failed — copy the address bar URL.");
+                    showToast("Copy failed - copy the address bar URL.");
                   }
                 }}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#dcd4c6] bg-white px-3.5 py-2 text-xs font-bold text-[#171614] hover:bg-stone-50 dark:border-stone-700 dark:bg-[#1a1b18] dark:text-stone-200"
@@ -283,7 +283,7 @@ export function CompareClient({ initialProfiles }: CompareClientProps) {
                       Meter Score
                     </div>
                     <div className={`mt-1 text-2xl font-extrabold tabular-nums ${tone.text}`}>
-                      {p.stats.bayesianScore !== null ? p.stats.bayesianScore.toFixed(1) : "—"}
+                      {p.stats.bayesianScore !== null ? p.stats.bayesianScore.toFixed(1) : "--"}
                     </div>
                     <div className="text-[10px] text-stone-500">
                       {p.stats.ratingCount} votes
@@ -312,7 +312,7 @@ export function CompareClient({ initialProfiles }: CompareClientProps) {
                           {c.label}
                         </span>
                         <span className="shrink-0 font-bold tabular-nums text-[#171614] dark:text-white">
-                          {c.average !== null ? c.average.toFixed(1) : "—"}
+                          {c.average !== null ? c.average.toFixed(1) : "--"}
                         </span>
                       </div>
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-100 dark:bg-stone-800">

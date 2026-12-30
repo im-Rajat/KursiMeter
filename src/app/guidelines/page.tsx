@@ -50,8 +50,7 @@ export default function GuidelinesPage() {
               <strong>0.0 is explicitly valid</strong> (no forced minimum 1.0).
             </li>
             <li>
-              <strong>Sub-criteria start unset</strong> until a voter actively scores them —
-              preventing fake default-3.0 bias.
+              <strong>Sub-criteria start unset</strong> until a voter actively scores them - preventing fake default-3.0 bias.
             </li>
             <li>
               <strong>Bayesian Weighted Average:</strong>{" "}

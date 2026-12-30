@@ -8,7 +8,7 @@ import { SuggestModal } from "@/components/SuggestModal";
 
 export const metadata: Metadata = {
   title: {
-    default: "KursiMeter — Every Chair Has a Report Card",
+    default: "KursiMeter - Every Chair Has a Report Card",
     template: "%s · KursiMeter",
   },
   description:
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     google: "fpR9ivpwXccJYdFnoplZmKf5ebnM1RxMgGqokGHDC8Y",
   },
   openGraph: {
-    title: "KursiMeter — Every Chair Has a Report Card",
+    title: "KursiMeter - Every Chair Has a Report Card",
     description:
       "Non-partisan 0.0–5.0 citizen meter paired separately with verified public records for MPs, MLAs, DM, GST, Police & Municipal offices.",
     type: "website",

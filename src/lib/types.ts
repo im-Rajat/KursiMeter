@@ -56,7 +56,7 @@ export interface OfficialRecord {
   metricsUsedCount: number;
   summaryNote: string;
   fields: SourceField[];
-  /** Informational only — explicitly NEVER scored */
+  /** Informational only - explicitly NEVER scored */
   declaredCasesCount?: number;
   declaredCasesNote?: string;
 }
@@ -109,7 +109,7 @@ export interface CitizenRating {
   profileId: string;
   tenureId?: string;
   overallScore: number; // 0.0 to 5.0 in 0.5 steps
-  /** ONLY criteria the user actually touched — no default-3.0 bias! */
+  /** ONLY criteria the user actually touched - no default-3.0 bias! */
   criteriaScores: Record<string, number>;
   tags: string[]; // max 3
   reviewText?: string;

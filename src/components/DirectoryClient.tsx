@@ -123,7 +123,7 @@ export function DirectoryClient({
     }));
   }, [initialItems, newsSpotlights]);
 
-  // Pulse highlights — never show misleading "0 votes" as "Most Active Chair"!
+  // Pulse highlights - never show misleading "0 votes" as "Most Active Chair"!
   const pulse = useMemo(() => {
     const ranked = initialItems.filter((p) => p.stats.meetsRankingThreshold);
     const highest = [...ranked].sort(
@@ -336,7 +336,7 @@ export function DirectoryClient({
 
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
               Score your local <strong>MP, MLA, DM, GST Office, Police &amp; Municipal</strong>{" "}
-              desk from real service experience — kept strictly separate from verified public
+              desk from real service experience - kept strictly separate from verified public
               records.
             </p>
 
@@ -505,7 +505,7 @@ export function DirectoryClient({
                 </div>
               </div>
               <div className="shrink-0 rounded-xl bg-[#f6f2ea] px-2.5 py-1.5 text-lg font-extrabold tabular-nums text-[#171614] dark:bg-[#111210] dark:text-white">
-                {pulse.highest.stats.bayesianScore?.toFixed(1) ?? "—"}
+                {pulse.highest.stats.bayesianScore?.toFixed(1) ?? "--"}
               </div>
             </Link>
           ) : (
@@ -550,7 +550,7 @@ export function DirectoryClient({
                 </div>
               </div>
               <div className="shrink-0 rounded-xl bg-[#f6f2ea] px-2.5 py-1.5 text-lg font-extrabold tabular-nums text-[#171614] dark:bg-[#111210] dark:text-white">
-                {pulse.mostActive.stats.bayesianScore?.toFixed(1) ?? "—"}
+                {pulse.mostActive.stats.bayesianScore?.toFixed(1) ?? "--"}
               </div>
             </Link>
           ) : (
@@ -591,7 +591,7 @@ export function DirectoryClient({
                 </div>
               </div>
               <div className="shrink-0 rounded-xl bg-[#f6f2ea] px-2.5 py-1.5 text-lg font-extrabold tabular-nums text-[#171614] dark:bg-[#111210] dark:text-white">
-                {pulse.lowest.stats.bayesianScore?.toFixed(1) ?? "—"}
+                {pulse.lowest.stats.bayesianScore?.toFixed(1) ?? "--"}
               </div>
             </Link>
           ) : (

@@ -203,7 +203,7 @@ export function ProfileDetailClient({ initialProfile }: { initialProfile: Profil
       }
       showToast(
         data.autoHidden
-          ? "Report saved — review auto-hidden pending moderation."
+          ? "Report saved - review auto-hidden pending moderation."
           : "Report saved for moderation review."
       );
       setReportTargetId(null);
@@ -333,7 +333,7 @@ export function ProfileDetailClient({ initialProfile }: { initialProfile: Profil
                   <strong className="text-[#171614] dark:text-white">
                     {profile.stats.rawAverage !== null
                       ? profile.stats.rawAverage.toFixed(1)
-                      : "—"}
+                      : "--"}
                   </strong>{" "}
                   · {profile.stats.ratingCount} votes
                 </div>
@@ -585,7 +585,7 @@ export function ProfileDetailClient({ initialProfile }: { initialProfile: Profil
                   </>
                 )}
                 <span className="text-[10px] text-slate-400">
-                  Independent references — never merged into Citizen Meter.
+                  Independent references - never merged into Citizen Meter.
                 </span>
               </div>
 
@@ -599,8 +599,7 @@ export function ProfileDetailClient({ initialProfile }: { initialProfile: Profil
                           <strong>
                             {profile.officialRecord.declaredCasesCount} declared pending{" "}
                             {profile.officialRecord.declaredCasesCount === 1 ? "case" : "cases"}
-                          </strong>{" "}
-                          — {profile.officialRecord.declaredCasesNote}
+                          </strong>{" "}- {profile.officialRecord.declaredCasesNote}
                         </div>
                       </div>
                       <button
@@ -926,7 +925,7 @@ export function ProfileDetailClient({ initialProfile }: { initialProfile: Profil
                   <strong className={scoreTone.text}>
                     {profile.stats.bayesianScore !== null
                       ? profile.stats.bayesianScore.toFixed(1)
-                      : "—"}
+                      : "--"}
                   </strong>
                 </p>
                 <div className="mt-4 space-y-2">

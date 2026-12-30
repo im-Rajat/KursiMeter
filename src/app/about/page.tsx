@@ -15,7 +15,7 @@ export default function AboutPage() {
           <strong>KursiMeter</strong> is an independent, non-partisan civic transparency
           platform built to help Indian citizens find who is responsible for everyday public
           issues and share structured <strong>0.0–5.0</strong> service feedback across{" "}
-          <strong>8,463+ chairs</strong> — from MPs and MLAs to DM/Collector, GST, Police,
+          <strong>8,463+ chairs</strong> - from MPs and MLAs to DM/Collector, GST, Police,
           and Municipal offices.
         </p>
         <p>
@@ -46,7 +46,7 @@ export default function AboutPage() {
         </h2>
         <ul className="list-disc space-y-1.5 pl-5 text-xs leading-relaxed">
           <li>
-            Citizen ratings reflect individual subjective service experiences — not official
+            Citizen ratings reflect individual subjective service experiences - not official
             government evaluations, legal findings, or election endorsements.
           </li>
           <li>
