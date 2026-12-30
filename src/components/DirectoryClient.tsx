@@ -7,8 +7,6 @@ import {
   ArrowRight,
   Award,
   Building2,
-  ChevronLeft,
-  ChevronRight,
   Compass,
   Flame,
   Landmark,
@@ -31,12 +29,10 @@ import type {
 } from "@/lib/types";
 import type { NewsSpotlight } from "@/lib/trending-news";
 import { useApp } from "./AppProvider";
-import { AvatarBadge } from "./AvatarBadge";
+import { HeroSpotlightCard } from "./HeroSpotlightCard";
 import { IndiaStateGrid } from "./IndiaStateGrid";
 import { LiveActivityStrip } from "./LiveActivityStrip";
-import { MeterGauge } from "./MeterGauge";
 import { ProfileCard } from "./ProfileCard";
-import { QuickRateStrip } from "./QuickRateStrip";
 
 interface DirectoryClientProps {
   initialItems: ProfileSummary[];
@@ -126,8 +122,6 @@ export function DirectoryClient({
       tags: p.stats.topTags.slice(0, 2),
     }));
   }, [initialItems, newsSpotlights]);
-  const [featuredIdx, setFeaturedIdx] = useState(0);
-  const featured = featuredPool[featuredIdx] ?? featuredPool[0];
 
   // Pulse highlights — never show misleading "0 votes" as "Most Active Chair"!
   const pulse = useMemo(() => {
@@ -478,102 +472,15 @@ export function DirectoryClient({
             </div>
           </div>
 
-          {/* Right Column: Live Interactive KursiMeter Spotlight Card */}
-          {featured && (
-            <div className="rounded-3xl border-2 border-[#171614] bg-white p-6 shadow-[8px_8px_0_#171614] dark:border-stone-700 dark:bg-[#1a1b18] dark:shadow-[8px_8px_0_#d9480f]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-[#d9480f]">
-                  <span className="h-2 w-2 rounded-full bg-[#d9480f]" />
-                  {featured.headline ? "In the News" : "Spotlight Chair"} · {featuredIdx + 1}/
-                  {featuredPool.length}
-                </span>
-                <div className="flex gap-1">
-                  <button
-                    type="button"
-                    aria-label="Previous featured chair"
-                    onClick={() =>
-                      setFeaturedIdx(
-                        (i) => (i - 1 + featuredPool.length) % featuredPool.length
-                      )
-                    }
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Next featured chair"
-                    onClick={() => setFeaturedIdx((i) => (i + 1) % featuredPool.length)}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-4 flex flex-col items-center text-center">
-                <AvatarBadge
-                  title={featured.title}
-                  entityType={featured.entityType}
-                  roleCategory={featured.roleCategory}
-                  size="lg"
-                />
-                <span className="mt-2.5 rounded-full bg-orange-50 px-3 py-0.5 text-[11px] font-bold text-[#c2410c] dark:bg-orange-500/20 dark:text-orange-300">
-                  {ROLE_META[featured.roleCategory].label}
-                </span>
-                <h2 className="mt-2 font-display text-xl font-bold leading-snug text-[#171614] dark:text-white">
-                  {featured.title}
-                </h2>
-                <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-                  {featured.district}, {featured.state}
-                </p>
-
-                <div className="my-4">
-                  <MeterGauge score={featured.bayesianScore} size="lg" />
-                </div>
-
-                {featured.headline && (
-                  <a
-                    href={featured.newsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mb-3 line-clamp-2 rounded-xl border border-[#ece6db] bg-[#faf8f4] px-3 py-2 text-[11px] font-medium leading-snug text-stone-700 hover:border-[#d9480f]/50 hover:text-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-300"
-                  >
-                    &ldquo;{featured.headline}&rdquo;
-                  </a>
-                )}
-
-                {featured.tags.length > 0 && (
-                  <div className="flex flex-wrap justify-center gap-1.5">
-                    {featured.tags.map((t) => (
-                      <span
-                        key={t.label}
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          t.sentiment === "positive"
-                            ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
-                            : "bg-rose-50 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300"
-                        }`}
-                      >
-                        {t.label} ({t.count})
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                <Link
-                  href={`/profile/${featured.slug}`}
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#171614] py-2.5 text-xs font-extrabold text-white transition hover:bg-[#d9480f] dark:bg-[#d9480f] dark:hover:bg-[#c2410c]"
-                >
-                  {featured.ratingCount > 0
-                    ? `Open Scorecard & Rate (${featured.ratingCount} ${
-                        featured.ratingCount === 1 ? "vote" : "votes"
-                      })`
-                    : "Be First to Rate This Chair"}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-          )}
+          {/* Right Column: Single Unified In-The-News Spotlight + Quick-Rate Card */}
+          <HeroSpotlightCard
+            items={featuredPool}
+            onRated={(_slug, _score, updated) => {
+              if (!updated) {
+                setStats((prev) => ({ ...prev, totalRatings: prev.totalRatings + 1 }));
+              }
+            }}
+          />
         </div>
       </section>
 
@@ -712,16 +619,6 @@ export function DirectoryClient({
 
         {/* Live Recent Activity Strip (hidden honestly if 0 votes) */}
         <LiveActivityStrip />
-
-        {/* 10-Second Honest Quick-Rate Bar for Trending / In-The-News Chairs */}
-        <QuickRateStrip
-          candidates={featuredPool}
-          onRated={(_slug, _score, updated) => {
-            if (!updated) {
-              setStats((prev) => ({ ...prev, totalRatings: prev.totalRatings + 1 }));
-            }
-          }}
-        />
 
         {/* Clean, Non-Duplicate Directory Header + Filters + Sort Tabs */}
         <section id="directory-list" className="mt-10 scroll-mt-20 space-y-3">

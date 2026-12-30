@@ -76,7 +76,7 @@ Before building KursiMeter, we analyzed existing Indian civic platforms (**JanRa
    - Formula: `(v / (v + 8)) × R + (8 / (v + 8)) × C`
    - Profiles need **5+ ratings** to enter ranked sorting — so `1 vote of 5.0` never outranks `40 votes of 4.4`.
 5. **Original Visual Identity & Clean Discovery**
-   - Warm ivory editorial report-card layout with a custom **semicircular SVG `MeterGauge` dial**, split hero with live *In the News* spotlight preview, **10-second `QuickRateStrip`**, real-only **`LiveActivityStrip`** (hidden when 0 votes), 3-card **Civic Pulse** spotlight strip, **single non-duplicate filter bar** (`All` / `Elected` / `Public Offices` + `State / UT`, `District / Constituency`, `Role Category` + removable active chips + one-click sort tabs), exact-match district filtering with **elected-first sorting**, 2-column horizontal report cards with inviting early-voter framing (`Be 1st to rate` / `Early signal`), **clickable 36-tile India State & UT Map (`IndiaStateGrid`)**, and full Light/Dark + **`EN / हिन्दी`** mode.
+   - Warm ivory editorial report-card layout with a custom **semicircular SVG `MeterGauge` dial**, split hero featuring the unified **`HeroSpotlightCard`** (*In the News* carousel + inline 10-second `0.0–5.0` quick-rating), real-only **`LiveActivityStrip`** (hidden when 0 votes), 3-card **Civic Pulse** spotlight strip, **single non-duplicate filter bar** (`All` / `Elected` / `Public Offices` + `State / UT`, `District / Constituency`, `Role Category` + removable active chips + one-click sort tabs), exact-match district filtering with **elected-first sorting**, 2-column horizontal report cards with inviting early-voter framing (`Be 1st to rate` / `Early signal`), **clickable 36-tile India State & UT Map (`IndiaStateGrid`)**, and full Light/Dark + **`EN / हिन्दी`** mode.
 6. **Practical Civic & Sharing Tools**
    - **`/area/[state]/[district]`** — Shareable District Report Card grouping every MP, MLA/MLC & permanent office for a district (e.g. `/area/delhi/east-delhi`).
    - **`/who` (Who Fixes It?)** — Problem-first wizard covering 8 common issues (roads, garbage, land mutation, certificates, GST refunds, FIR refusal, highways, state schemes) with step-by-step **escalation ladders** and official portals.
@@ -128,7 +128,7 @@ KursiMeter/
 │   ├── components/
 │   │   ├── MeterGauge.tsx & AvatarBadge.tsx      # Semicircular SVG dial + portrait/monogram avatar
 │   │   ├── DirectoryClient.tsx                   # Split hero, Pulse strip, compact filter bar
-│   │   ├── QuickRateStrip.tsx                    # 10-second genuine quick-rate bar
+│   │   ├── HeroSpotlightCard.tsx                 # Unified In-the-News + 10s quick-rate card
 │   │   ├── LiveActivityStrip.tsx                 # Real-only anonymized recent votes ticker
 │   │   ├── IndiaStateGrid.tsx                    # Clickable 36-tile India State & UT map
 │   │   ├── ProfileCard.tsx                       # Horizontal report-card ticket

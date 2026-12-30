@@ -170,11 +170,28 @@ export async function getInTheNewsSpotlights(): Promise<NewsSpotlight[]> {
       };
     });
 
-    // Put chairs with actual live news headlines first
-    items.sort((a, b) => Number(Boolean(b.headline)) - Number(Boolean(a.headline)));
+    // Put chairs with actual live news headlines first, prefer MP on duplicate names
+    const roleRank = (rc: string) => (rc === "MP" ? 0 : rc === "MLA" ? 1 : 2);
+    items.sort(
+      (a, b) =>
+        Number(Boolean(b.headline)) - Number(Boolean(a.headline)) ||
+        roleRank(a.roleCategory) - roleRank(b.roleCategory) ||
+        b.ratingCount - a.ratingCount
+    );
+
+    // Deduplicate by normalized name so the same politician never appears twice
+    const seenTitles = new Set<string>();
+    const uniqueItems: NewsSpotlight[] = [];
+    for (const item of items) {
+      const key = item.title.trim().toLowerCase();
+      if (seenTitles.has(key)) continue;
+      seenTitles.add(key);
+      uniqueItems.push(item);
+      if (uniqueItems.length >= 5) break;
+    }
 
     newsCache = {
-      items: items.slice(0, 5),
+      items: uniqueItems,
       expiresAt: Date.now() + 6 * 60 * 60_000, // 6 hours
     };
     return newsCache.items;
