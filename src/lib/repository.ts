@@ -1187,7 +1187,7 @@ export async function createSubmission(input: {
 export async function getModerationQueue() {
   if (isSupabaseConfigured()) {
     const sb = getSupabaseAdmin()!;
-    const [{ data: subs }, { data: reps }, { data: flagged }] = await Promise.all([
+    const [{ data: subs }, { data: reps }, { data: flagged }, { data: recentVotes }] = await Promise.all([
       sb.from("submission_requests").select("*").order("created_at", { ascending: false }).limit(100),
       sb.from("reports").select("*").order("created_at", { ascending: false }).limit(100),
       sb
@@ -1196,7 +1196,37 @@ export async function getModerationQueue() {
         .in("status", ["flagged", "hidden"])
         .order("updated_at", { ascending: false })
         .limit(100),
+      sb
+        .from("ratings")
+        .select("profile_id, overall_score, updated_at, profiles(title, slug)")
+        .gte("updated_at", new Date(Date.now() - 60 * 60 * 1000).toISOString())
+        .limit(500),
     ]);
+
+    // Brigading / velocity alert: detect 5+ identical extreme (0.0 or 5.0) votes on one chair in 60 min
+    const velocityBuckets = new Map<
+      string,
+      { profileTitle: string; profileSlug: string; score: number; count: number }
+    >();
+    for (const v of recentVotes ?? []) {
+      const score = Number(v.overall_score);
+      if (score !== 0 && score !== 5) continue;
+      const prof = v.profiles as unknown as { title?: string; slug?: string } | null;
+      const key = `${v.profile_id}:${score}`;
+      const existing = velocityBuckets.get(key);
+      if (existing) existing.count += 1;
+      else {
+        velocityBuckets.set(key, {
+          profileTitle: prof?.title ?? "Unknown",
+          profileSlug: prof?.slug ?? "",
+          score,
+          count: 1,
+        });
+      }
+    }
+    const velocityAlerts = Array.from(velocityBuckets.values())
+      .filter((x) => x.count >= 5)
+      .sort((a, b) => b.count - a.count);
 
     const submissions = (subs ?? []).map((s) => ({
       id: s.id as string,
@@ -1239,10 +1269,12 @@ export async function getModerationQueue() {
       reports,
       submissions,
       flaggedRatings,
+      velocityAlerts,
       stats: {
         openReports: reports.filter((r) => r.status === "open").length,
         pendingSubmissions: submissions.filter((s) => s.status === "pending").length,
         hiddenRatings: flaggedRatings.filter((r) => r.status === "hidden").length,
+        velocityAlertCount: velocityAlerts.length,
       },
     };
   }
@@ -1258,10 +1290,17 @@ export async function getModerationQueue() {
     reports: store.reports,
     submissions: store.submissions,
     flaggedRatings,
+    velocityAlerts: [] as Array<{
+      profileTitle: string;
+      profileSlug: string;
+      score: number;
+      count: number;
+    }>,
     stats: {
       openReports: store.reports.filter((r) => r.status === "open").length,
       pendingSubmissions: store.submissions.filter((s) => s.status === "pending").length,
       hiddenRatings: store.ratings.filter((r) => r.status === "hidden").length,
+      velocityAlertCount: 0,
     },
   };
 }

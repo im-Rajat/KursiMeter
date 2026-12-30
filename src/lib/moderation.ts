@@ -106,6 +106,46 @@ export function checkRateLimit(
 }
 
 /**
+ * Distributed rate limiter powered by Upstash Redis REST API (free tier) when
+ * UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are configured.
+ * Automatically falls back to the in-memory sliding window otherwise.
+ */
+export async function checkRateLimitDistributed(
+  key: string,
+  maxRequests: number = 10,
+  windowMs: number = 10 * 60 * 1000
+): Promise<boolean> {
+  const url = process.env.UPSTASH_REDIS_REST_URL?.trim().replace(/\/+$/, "");
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!url || !token) {
+    return checkRateLimit(key, maxRequests, windowMs);
+  }
+
+  const windowSec = Math.max(60, Math.ceil(windowMs / 1000));
+  const redisKey = `km:rl:${key}`;
+  try {
+    const res = await fetch(`${url}/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify([
+        ["INCR", redisKey],
+        ["EXPIRE", redisKey, windowSec, "NX"],
+      ]),
+      cache: "no-store",
+    });
+    if (!res.ok) return checkRateLimit(key, maxRequests, windowMs);
+    const results = (await res.json()) as Array<{ result?: number }>;
+    const count = Number(results?.[0]?.result ?? 1);
+    return count <= maxRequests;
+  } catch {
+    return checkRateLimit(key, maxRequests, windowMs);
+  }
+}
+
+/**
  * Verifies Cloudflare Turnstile when configured in Phase 2.
  * In Phase 1 (no secret key set), allows local submissions cleanly.
  */

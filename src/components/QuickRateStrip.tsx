@@ -29,7 +29,7 @@ interface QuickRateStripProps {
 const SCORE_STEPS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
 
 export function QuickRateStrip({ candidates, onRated }: QuickRateStripProps) {
-  const { showToast } = useApp();
+  const { showToast, dict } = useApp();
   const [activeIdx, setActiveIdx] = useState(0);
   const [score, setScore] = useState<number | null>(null);
   const [tags, setTags] = useState<string[]>([]);
@@ -147,10 +147,10 @@ export function QuickRateStrip({ candidates, onRated }: QuickRateStripProps) {
           </span>
           <div>
             <h2 className="font-display text-lg font-bold leading-tight text-[#171614] dark:text-white">
-              Quick-Rate Trending Chairs
+              {dict.quickRate.title}
             </h2>
             <p className="text-[11px] text-stone-500 dark:text-stone-400">
-              Takes 10 seconds · 100% genuine citizen votes (1 active rating per chair per device)
+              {dict.quickRate.subtitle}
             </p>
           </div>
         </div>
@@ -300,8 +300,8 @@ export function QuickRateStrip({ candidates, onRated }: QuickRateStripProps) {
             {submitting
               ? "Saving..."
               : alreadyRatedScore !== undefined
-                ? "Update Score"
-                : "Submit Rating"}
+                ? dict.quickRate.update
+                : dict.quickRate.submit}
           </button>
         </div>
 

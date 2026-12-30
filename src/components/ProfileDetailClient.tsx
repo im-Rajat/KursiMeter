@@ -419,6 +419,23 @@ export function ProfileDetailClient({ initialProfile }: { initialProfile: Profil
               Official Portal <ExternalLink className="h-3 w-3" />
             </a>
           )}
+          {profile.entityType === "office" && (
+            <button
+              type="button"
+              onClick={() =>
+                openSuggest({
+                  requestType: "transfer_update",
+                  title: profile.title,
+                  state: profile.state,
+                  district: profile.district,
+                })
+              }
+              className="ml-auto inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-[#c2410c] hover:bg-orange-100 dark:border-orange-700/60 dark:bg-orange-950/30 dark:text-orange-300"
+            >
+              <CalendarClock className="h-3 w-3" />
+              Update Current Officer / Transfer
+            </button>
+          )}
         </div>
 
         {/* Two-Column Body */}

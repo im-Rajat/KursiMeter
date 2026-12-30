@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { MAX_REVIEW_LENGTH, MAX_TAGS_PER_RATING, TAGS_BY_ROLE } from "@/lib/constants";
 import {
-  checkRateLimit,
+  checkRateLimitDistributed,
   checkReviewText,
   verifyTurnstileToken,
 } from "@/lib/moderation";
@@ -30,7 +30,7 @@ const RatingSchema = z.object({
 
 export async function POST(req: NextRequest) {
   const voter = extractVoterContext(req);
-  if (!checkRateLimit(`rate:${voter.voterHash}`, 10, 10 * 60 * 1000)) {
+  if (!(await checkRateLimitDistributed(`rate:${voter.voterHash}`, 10, 10 * 60 * 1000))) {
     return NextResponse.json(
       { error: "Too many rating requests. Please wait a few minutes before trying again." },
       { status: 429 }

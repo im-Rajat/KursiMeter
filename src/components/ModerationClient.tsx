@@ -38,10 +38,17 @@ interface ModerationData {
     flagCount: number;
     status: string;
   }>;
+  velocityAlerts?: Array<{
+    profileTitle: string;
+    profileSlug: string;
+    score: number;
+    count: number;
+  }>;
   stats: {
     openReports: number;
     pendingSubmissions: number;
     hiddenRatings: number;
+    velocityAlertCount?: number;
   };
 }
 
@@ -182,6 +189,40 @@ export function ModerationClient() {
           <div className="text-xs text-slate-500">Hidden Reviews</div>
         </div>
       </div>
+
+      {/* Velocity / Brigading Alerts */}
+      {queue.velocityAlerts && queue.velocityAlerts.length > 0 && (
+        <section className="mt-6 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 dark:border-amber-600 dark:bg-amber-950/30">
+          <h2 className="flex items-center gap-2 text-sm font-extrabold text-amber-900 dark:text-amber-200">
+            <ShieldAlert className="h-4 w-4 text-amber-600" />
+            Brigading / Velocity Spike Alerts (Last 60 min)
+          </h2>
+          <div className="mt-2.5 space-y-1.5 text-xs text-amber-900 dark:text-amber-100">
+            {queue.velocityAlerts.map((a) => (
+              <div
+                key={`${a.profileSlug}-${a.score}`}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/80 px-3 py-2 dark:bg-slate-900/60"
+              >
+                <span>
+                  <strong>{a.profileTitle}</strong> received{" "}
+                  <strong>{a.count} identical {a.score.toFixed(1)}/5</strong> ratings within the
+                  last hour.
+                </span>
+                {a.profileSlug && (
+                  <a
+                    href={`/profile/${a.profileSlug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-[#d9480f] underline"
+                  >
+                    Inspect Chair
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Submissions */}
       <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111a2b]">

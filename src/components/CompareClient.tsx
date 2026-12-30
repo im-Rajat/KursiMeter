@@ -16,6 +16,7 @@ import { getScoreTone } from "@/lib/scoring";
 import type { ProfileSummary } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { AvatarBadge } from "./AvatarBadge";
+import { CompareShareButton } from "./CompareShareButton";
 
 interface CompareClientProps {
   initialProfiles: ProfileSummary[];
@@ -151,6 +152,7 @@ export function CompareClient({ initialProfiles }: CompareClientProps) {
         <div className="flex flex-wrap gap-2">
           {compared.length > 0 && (
             <>
+              <CompareShareButton profiles={compared} />
               <button
                 type="button"
                 onClick={async () => {

@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { MAX_COMPARE_ITEMS } from "@/lib/constants";
+import { DICT, type Dictionary, type Lang } from "@/lib/i18n";
 import type { SubmissionType } from "@/lib/types";
 
 export interface CompareEntry {
@@ -13,6 +14,9 @@ export interface CompareEntry {
 interface AppContextValue {
   theme: "light" | "dark";
   toggleTheme: () => void;
+  lang: Lang;
+  toggleLang: () => void;
+  dict: Dictionary;
   compareList: CompareEntry[];
   toggleCompare: (entry: CompareEntry) => boolean;
   removeCompare: (slug: string) => void;
@@ -35,6 +39,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [lang, setLang] = useState<Lang>("en");
   const [compareList, setCompareList] = useState<CompareEntry[]>([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [suggestDefaults, setSuggestDefaults] = useState<{
@@ -51,6 +56,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (savedTheme === "dark") {
         setTheme("dark");
         document.documentElement.classList.add("dark");
+      }
+      const savedLang = localStorage.getItem("km_lang");
+      if (savedLang === "hi" || savedLang === "en") {
+        setLang(savedLang);
       }
       const savedCompare = localStorage.getItem("km_compare");
       if (savedCompare) {
@@ -83,6 +92,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.classList.toggle("dark", next === "dark");
       try {
         localStorage.setItem("km_theme", next);
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const toggleLang = () => {
+    setLang((prev) => {
+      const next: Lang = prev === "en" ? "hi" : "en";
+      try {
+        localStorage.setItem("km_lang", next);
       } catch {
         // ignore
       }
@@ -129,6 +150,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       value={{
         theme,
         toggleTheme,
+        lang,
+        toggleLang,
+        dict: DICT[lang],
         compareList,
         toggleCompare,
         removeCompare,

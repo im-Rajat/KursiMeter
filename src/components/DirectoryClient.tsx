@@ -30,7 +30,10 @@ import type {
   SortOption,
 } from "@/lib/types";
 import type { NewsSpotlight } from "@/lib/trending-news";
+import { useApp } from "./AppProvider";
 import { AvatarBadge } from "./AvatarBadge";
+import { IndiaStateGrid } from "./IndiaStateGrid";
+import { LiveActivityStrip } from "./LiveActivityStrip";
 import { MeterGauge } from "./MeterGauge";
 import { ProfileCard } from "./ProfileCard";
 import { QuickRateStrip } from "./QuickRateStrip";
@@ -61,6 +64,7 @@ export function DirectoryClient({
 }: DirectoryClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { dict } = useApp();
 
   const [items, setItems] = useState(initialItems);
   const [total, setTotal] = useState(initialTotal);
@@ -328,12 +332,12 @@ export function DirectoryClient({
           {/* Left Column: Story + Instant Search + Actions */}
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-orange-300/70 bg-orange-100/70 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#c2410c] dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-300">
-              Citizen Scorecard · 0.0 to 5.0 Meter
+              {dict.hero.badge}
             </div>
 
             <h1 className="mt-4 font-display text-4xl font-bold leading-[1.08] tracking-tight text-[#171614] sm:text-6xl dark:text-[#f5f3ee]">
-              Every chair has a{" "}
-              <span className="text-[#d9480f] italic">report card.</span>
+              {dict.hero.headlinePrefix}{" "}
+              <span className="text-[#d9480f] italic">{dict.hero.headlineAccent}</span>
             </h1>
 
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
@@ -355,7 +359,7 @@ export function DirectoryClient({
               <input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Enter 6-digit PIN, city, office, or name..."
+                placeholder={dict.hero.searchPlaceholder}
                 className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-[#171614] placeholder:text-stone-400 outline-none dark:text-white"
               />
               {searchInput && (
@@ -376,7 +380,7 @@ export function DirectoryClient({
                 disabled={loading}
                 className="shrink-0 rounded-xl bg-[#d9480f] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#c2410c] disabled:opacity-70"
               >
-                {loading ? "Searching..." : "Find Chair"}
+                {loading ? "Searching..." : dict.hero.findButton}
               </button>
             </form>
 
@@ -706,6 +710,9 @@ export function DirectoryClient({
           )}
         </section>
 
+        {/* Live Recent Activity Strip (hidden honestly if 0 votes) */}
+        <LiveActivityStrip />
+
         {/* 10-Second Honest Quick-Rate Bar for Trending / In-The-News Chairs */}
         <QuickRateStrip
           candidates={featuredPool}
@@ -722,19 +729,19 @@ export function DirectoryClient({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-2xl font-bold text-[#171614] dark:text-white">
-                Browse Chairs
+                {dict.filters.heading}
               </h2>
               <p className="text-xs text-stone-500 dark:text-stone-400">
-                Filter by location, type, or role
+                {dict.filters.subtitle}
               </p>
             </div>
 
             <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-[#dfd8ca] bg-[#faf8f4] p-1 dark:border-[#2d2e29] dark:bg-[#141512]">
               {(
                 [
-                  { value: "all", label: "All", icon: Layers },
-                  { value: "elected", label: "Elected (MP / MLA)", icon: Landmark },
-                  { value: "office", label: "Public Offices", icon: Building2 },
+                  { value: "all", label: dict.filters.all, icon: Layers },
+                  { value: "elected", label: dict.filters.elected, icon: Landmark },
+                  { value: "office", label: dict.filters.offices, icon: Building2 },
                 ] as const
               ).map((opt) => {
                 const active = entityType === opt.value;
@@ -924,6 +931,18 @@ export function DirectoryClient({
                   PIN {resolvedPin.pin} → {resolvedPin.district}, {resolvedPin.state}
                 </span>
               )}
+              {stateFilter !== "all" && districtFilter !== "all" && (
+                <Link
+                  href={`/area/${encodeURIComponent(
+                    stateFilter.toLowerCase().replace(/\s+/g, "-")
+                  )}/${encodeURIComponent(
+                    districtFilter.toLowerCase().replace(/\s+/g, "-")
+                  )}`}
+                  className="mr-3 inline-flex items-center gap-1 rounded-md bg-orange-50 px-2 py-0.5 text-[11px] font-bold text-[#c2410c] hover:underline dark:bg-orange-500/15 dark:text-orange-300"
+                >
+                  Open Area Scorecard →
+                </Link>
+              )}
               Showing <strong className="text-[#171614] dark:text-white">{total}</strong>{" "}
               {total === 1 ? "report card" : "report cards"}
             </div>
@@ -1007,50 +1026,8 @@ export function DirectoryClient({
           </div>
         )}
 
-        {/* Browse by State SEO Links */}
-        <section className="mt-10 rounded-2xl border border-[#e6dfd3] bg-white p-5 dark:border-[#2d2e29] dark:bg-[#1a1b18]">
-          <h3 className="font-display text-lg font-bold text-[#171614] dark:text-white">
-            Explore by State &amp; UT
-          </h3>
-          <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-            Jump straight to dedicated state report cards for MPs, MLAs &amp; district offices.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-semibold">
-            {[
-              ["dl", "Delhi"],
-              ["up", "Uttar Pradesh"],
-              ["mh", "Maharashtra"],
-              ["ka", "Karnataka"],
-              ["hr", "Haryana"],
-              ["tn", "Tamil Nadu"],
-              ["rj", "Rajasthan"],
-              ["gj", "Gujarat"],
-              ["wb", "West Bengal"],
-              ["br", "Bihar"],
-              ["mp", "Madhya Pradesh"],
-              ["kl", "Kerala"],
-              ["tg", "Telangana"],
-              ["ap", "Andhra Pradesh"],
-              ["pb", "Punjab"],
-              ["od", "Odisha"],
-              ["as", "Assam"],
-              ["jh", "Jharkhand"],
-              ["cg", "Chhattisgarh"],
-              ["uk", "Uttarakhand"],
-              ["hp", "Himachal Pradesh"],
-              ["jk", "Jammu & Kashmir"],
-              ["ga", "Goa"],
-            ].map(([code, name]) => (
-              <Link
-                key={code}
-                href={`/state/${code}`}
-                className="rounded-lg border border-[#e6dfd3] bg-[#faf8f4] px-2.5 py-1 text-stone-700 transition hover:border-[#d9480f] hover:text-[#d9480f] dark:border-stone-700 dark:bg-[#141512] dark:text-stone-300"
-              >
-                {name}
-              </Link>
-            ))}
-          </div>
-        </section>
+        {/* Interactive India State Tile Map + SEO State Links */}
+        <IndiaStateGrid />
 
         {/* Helpful Action Banners */}
         <section className="mt-12 grid gap-4 md:grid-cols-2">

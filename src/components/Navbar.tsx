@@ -7,20 +7,20 @@ import { Menu, Moon, Plus, Sun, X } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { APP_NAME } from "@/lib/constants";
 
-const NAV_LINKS = [
-  { href: "/", label: "Explore" },
-  { href: "/compare", label: "Compare" },
-  { href: "/who", label: "Roles" },
-  { href: "/rights", label: "Rights" },
-  { href: "/guides", label: "Guides" },
-  { href: "/hierarchy", label: "Structure" },
-  { href: "/elections", label: "Elections" },
-];
-
 export function Navbar() {
   const pathname = usePathname();
-  const { theme, toggleTheme, compareList, openSuggest } = useApp();
+  const { theme, toggleTheme, lang, toggleLang, dict, compareList, openSuggest } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const navItems = [
+    { href: "/", label: dict.nav.explore },
+    { href: "/compare", label: dict.nav.compare },
+    { href: "/who", label: dict.nav.roles },
+    { href: "/rights", label: dict.nav.rights },
+    { href: "/guides", label: dict.nav.guides },
+    { href: "/hierarchy", label: dict.nav.structure },
+    { href: "/elections", label: dict.nav.elections },
+  ];
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#e4ddd1] bg-[#f6f2ea]/95 backdrop-blur-md dark:border-[#2a2b26] dark:bg-[#111210]/95">
@@ -72,7 +72,7 @@ export function Navbar() {
 
         {/* Editorial Underline Navigation (NO pill capsule!) */}
         <nav className="hidden items-center gap-6 md:flex">
-          {NAV_LINKS.map((item) => {
+          {navItems.map((item) => {
             const active =
               item.href === "/"
                 ? pathname === "/" || pathname.startsWith("/profile/")
@@ -104,6 +104,16 @@ export function Navbar() {
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={toggleLang}
+            aria-label="Toggle English or Hindi"
+            title={lang === "en" ? "Switch to Hindi" : "Switch to English"}
+            className="flex h-9 items-center justify-center rounded-xl border border-[#dcd4c6] bg-white px-2.5 text-[11px] font-extrabold text-stone-700 transition hover:border-[#d9480f] hover:text-[#d9480f] dark:border-stone-700 dark:bg-[#1e1f1b] dark:text-stone-200"
+          >
+            {lang === "en" ? "हिन्दी" : "EN"}
+          </button>
+
+          <button
+            type="button"
             onClick={toggleTheme}
             aria-label="Toggle dark mode"
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#dcd4c6] bg-white text-stone-700 transition hover:border-stone-400 dark:border-stone-700 dark:bg-[#1e1f1b] dark:text-amber-300"
@@ -117,7 +127,7 @@ export function Navbar() {
             className="hidden items-center gap-1.5 rounded-xl bg-[#d9480f] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#c2410c] sm:flex"
           >
             <Plus className="h-3.5 w-3.5" />
-            Add Chair / Transfer
+            {dict.nav.addChair}
           </button>
 
           <button
@@ -134,7 +144,7 @@ export function Navbar() {
       {mobileOpen && (
         <div className="border-t border-[#e4ddd1] bg-[#f6f2ea] px-4 py-3 md:hidden dark:border-stone-800 dark:bg-[#151613]">
           <div className="flex flex-col gap-1">
-            {NAV_LINKS.map((item) => {
+            {navItems.map((item) => {
               const active =
                 item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
               return (
