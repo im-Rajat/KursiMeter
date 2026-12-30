@@ -47,7 +47,25 @@ const FAMOUS_MATCH_CANDIDATES = [
   "Hemant Soren",
 ];
 
-let newsCache: { items: NewsSpotlight[]; expiresAt: number } | null = null;
+interface CachedSpotlightProfile {
+  id: string;
+  slug: string;
+  title: string;
+  roleCategory: string;
+  district: string;
+  state: string;
+  headline: string;
+  newsUrl: string;
+  pubDate: string;
+}
+
+// Cache RSS headlines & matched profile metadata for 6 hours,
+// NEVER cache rating counts/scores so new votes show up immediately!
+let headlineCache: { items: CachedSpotlightProfile[]; expiresAt: number } | null = null;
+
+export function clearNewsSpotlightCache() {
+  headlineCache = null;
+}
 
 function decodeXmlEntities(s: string): string {
   return s
@@ -59,9 +77,49 @@ function decodeXmlEntities(s: string): string {
     .trim();
 }
 
+async function attachLiveRatings(
+  profiles: CachedSpotlightProfile[]
+): Promise<NewsSpotlight[]> {
+  if (profiles.length === 0 || !isSupabaseConfigured()) return [];
+  const sb = getSupabaseAdmin()!;
+  const ids = profiles.map((p) => p.id);
+  const ratingMap = new Map<string, { sum: number; count: number }>();
+
+  const { data: rRows } = await sb
+    .from("ratings")
+    .select("profile_id, overall_score")
+    .in("profile_id", ids)
+    .eq("status", "published");
+
+  for (const r of (rRows as Array<{ profile_id: string; overall_score: number }>) ?? []) {
+    const cur = ratingMap.get(r.profile_id) ?? { sum: 0, count: 0 };
+    cur.sum += Number(r.overall_score);
+    cur.count += 1;
+    ratingMap.set(r.profile_id, cur);
+  }
+
+  return profiles.map((p) => {
+    const rs = ratingMap.get(p.id);
+    return {
+      slug: p.slug,
+      title: p.title,
+      roleCategory: p.roleCategory,
+      district: p.district,
+      state: p.state,
+      headline: p.headline,
+      newsUrl: p.newsUrl,
+      pubDate: p.pubDate,
+      bayesianScore: rs && rs.count > 0 ? Math.round((rs.sum / rs.count) * 10) / 10 : null,
+      ratingCount: rs?.count ?? 0,
+    };
+  });
+}
+
 export async function getInTheNewsSpotlights(): Promise<NewsSpotlight[]> {
-  if (newsCache && Date.now() < newsCache.expiresAt) return newsCache.items;
   if (!isSupabaseConfigured()) return [];
+  if (headlineCache && Date.now() < headlineCache.expiresAt) {
+    return attachLiveRatings(headlineCache.items);
+  }
 
   const sb = getSupabaseAdmin()!;
   const matchedHeadlines = new Map<string, { headline: string; url: string; pubDate: string }>();
@@ -136,27 +194,12 @@ export async function getInTheNewsSpotlights(): Promise<NewsSpotlight[]> {
         state: string;
       }>) ?? [];
 
-    // Check real ratings count for these spotlights
-    const ids = profileRows.map((p) => p.id);
-    const ratingMap = new Map<string, { sum: number; count: number }>();
-    if (ids.length > 0) {
-      const { data: rRows } = await sb
-        .from("ratings")
-        .select("profile_id, overall_score")
-        .in("profile_id", ids)
-        .eq("status", "published");
-      for (const r of (rRows as Array<{ profile_id: string; overall_score: number }>) ?? []) {
-        const cur = ratingMap.get(r.profile_id) ?? { sum: 0, count: 0 };
-        cur.sum += Number(r.overall_score);
-        cur.count += 1;
-        ratingMap.set(r.profile_id, cur);
-      }
-    }
-
-    const items: NewsSpotlight[] = profileRows.map((p) => {
+    // Put chairs with actual live news headlines first, prefer MP on duplicate names
+    const roleRank = (rc: string) => (rc === "MP" ? 0 : rc === "MLA" ? 1 : 2);
+    const candidates: CachedSpotlightProfile[] = profileRows.map((p) => {
       const news = matchedHeadlines.get(p.title);
-      const rs = ratingMap.get(p.id);
       return {
+        id: p.id,
         slug: p.slug,
         title: p.title,
         roleCategory: p.role_category,
@@ -165,36 +208,31 @@ export async function getInTheNewsSpotlights(): Promise<NewsSpotlight[]> {
         headline: news?.headline ?? "",
         newsUrl: news?.url ?? "",
         pubDate: news?.pubDate ?? "",
-        bayesianScore: rs && rs.count > 0 ? Math.round((rs.sum / rs.count) * 10) / 10 : null,
-        ratingCount: rs?.count ?? 0,
       };
     });
 
-    // Put chairs with actual live news headlines first, prefer MP on duplicate names
-    const roleRank = (rc: string) => (rc === "MP" ? 0 : rc === "MLA" ? 1 : 2);
-    items.sort(
+    candidates.sort(
       (a, b) =>
         Number(Boolean(b.headline)) - Number(Boolean(a.headline)) ||
-        roleRank(a.roleCategory) - roleRank(b.roleCategory) ||
-        b.ratingCount - a.ratingCount
+        roleRank(a.roleCategory) - roleRank(b.roleCategory)
     );
 
     // Deduplicate by normalized name so the same politician never appears twice
     const seenTitles = new Set<string>();
-    const uniqueItems: NewsSpotlight[] = [];
-    for (const item of items) {
+    const uniqueProfiles: CachedSpotlightProfile[] = [];
+    for (const item of candidates) {
       const key = item.title.trim().toLowerCase();
       if (seenTitles.has(key)) continue;
       seenTitles.add(key);
-      uniqueItems.push(item);
-      if (uniqueItems.length >= 5) break;
+      uniqueProfiles.push(item);
+      if (uniqueProfiles.length >= 5) break;
     }
 
-    newsCache = {
-      items: uniqueItems,
-      expiresAt: Date.now() + 6 * 60 * 60_000, // 6 hours
+    headlineCache = {
+      items: uniqueProfiles,
+      expiresAt: Date.now() + 6 * 60 * 60_000, // 6 hours (RSS headlines only)
     };
-    return newsCache.items;
+    return attachLiveRatings(uniqueProfiles);
   } catch {
     return [];
   }

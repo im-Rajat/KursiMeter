@@ -4,6 +4,7 @@ import crypto from "crypto";
 import { AUTO_HIDE_FLAG_THRESHOLD, MIN_VOTES_FOR_RANKING } from "./constants";
 import { lookupIndianPincode, type PinLookupResult } from "./pincode";
 import { computeGlobalMean, computeProfileStats } from "./scoring";
+import { clearNewsSpotlightCache } from "./trending-news";
 import { SEED_PROFILES, SEED_RATINGS, SEED_SUBMISSIONS } from "./seed-data";
 import { getSupabaseAdmin, isSupabaseConfigured } from "./supabase-admin";
 import type {
@@ -226,6 +227,7 @@ let ratingsCache: { list: CitizenRating[]; expiresAt: number } | null = null;
 function invalidateCaches() {
   ratingsCache = null;
   if (metaCache) metaCache.expiresAt = 0;
+  clearNewsSpotlightCache();
 }
 
 async function getPublishedRatingsFast(): Promise<CitizenRating[]> {

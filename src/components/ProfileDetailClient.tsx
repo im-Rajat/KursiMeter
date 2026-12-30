@@ -336,7 +336,8 @@ export function ProfileDetailClient({ initialProfile }: { initialProfile: Profil
                       ? profile.stats.rawAverage.toFixed(1)
                       : "--"}
                   </strong>{" "}
-                  · {profile.stats.ratingCount} votes
+                  · {profile.stats.ratingCount}{" "}
+                  {profile.stats.ratingCount === 1 ? "vote" : "votes"}
                 </div>
                 {profile.stats.trendDelta !== null && (
                   <div
@@ -922,7 +923,7 @@ export function ProfileDetailClient({ initialProfile }: { initialProfile: Profil
                 </h2>
                 <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                   Confidence: <strong>{profile.stats.confidence}</strong> ({profile.stats.ratingCount}{" "}
-                  ratings) · Bayesian avg:{" "}
+                  {profile.stats.ratingCount === 1 ? "rating" : "ratings"}) · Bayesian avg:{" "}
                   <strong className={scoreTone.text}>
                     {profile.stats.bayesianScore !== null
                       ? profile.stats.bayesianScore.toFixed(1)

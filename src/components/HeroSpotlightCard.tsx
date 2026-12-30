@@ -208,7 +208,7 @@ export function HeroSpotlightCard({ items, onRated }: HeroSpotlightCardProps) {
           rel="noopener noreferrer"
           className="mt-3 line-clamp-2 block rounded-lg border border-[#ece6db] bg-[#faf8f4] px-2.5 py-1.5 text-[11px] leading-snug text-stone-700 hover:border-[#d9480f]/50 hover:text-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-300"
         >
-          &ldquo;{current.headline}&rdquo;
+          &ldquo;{current.headline.replace(/^["'\u201c\u201d]+|["'\u201c\u201d]+$/g, "")}&rdquo;
         </a>
       )}
 
