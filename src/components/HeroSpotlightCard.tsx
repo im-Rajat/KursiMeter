@@ -143,7 +143,7 @@ export function HeroSpotlightCard({ items, onRated }: HeroSpotlightCardProps) {
   }
 
   return (
-    <div className="rounded-3xl border-2 border-[#171614] bg-white p-5 shadow-[8px_8px_0_#171614] sm:p-6 dark:border-stone-700 dark:bg-[#1a1b18] dark:shadow-[8px_8px_0_#d9480f]">
+    <div className="rounded-3xl border-2 border-[#171614] bg-white p-4 shadow-[6px_6px_0_#171614] sm:p-5 dark:border-stone-700 dark:bg-[#1a1b18] dark:shadow-[6px_6px_0_#d9480f]">
       {/* Top Bar: Label + Arrows */}
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-[#d9480f]">
@@ -156,57 +156,64 @@ export function HeroSpotlightCard({ items, onRated }: HeroSpotlightCardProps) {
             type="button"
             aria-label="Previous chair"
             onClick={() => goTo(idx - 1)}
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300"
+            className="flex h-6 w-6 items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
             aria-label="Next chair"
             onClick={() => goTo(idx + 1)}
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300"
+            className="flex h-6 w-6 items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300"
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Main Identity + Live Dial */}
-      <div className="mt-3 flex flex-col items-center text-center">
-        <AvatarBadge
-          title={current.title}
-          entityType={current.entityType}
-          roleCategory={current.roleCategory}
-          size="lg"
-        />
-        <span className="mt-2 rounded-full bg-orange-50 px-3 py-0.5 text-[11px] font-bold text-[#c2410c] dark:bg-orange-500/20 dark:text-orange-300">
-          {ROLE_META[current.roleCategory].shortLabel}
-        </span>
-        <h2 className="mt-1.5 font-display text-xl font-bold leading-snug text-[#171614] dark:text-white">
-          {current.title}
-        </h2>
-        <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-          {current.district}, {current.state}
-        </p>
+      {/* Compact Side-by-Side Identity + Dial Row */}
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <Link
+          href={`/profile/${current.slug}`}
+          className="group flex min-w-0 items-center gap-3 outline-none"
+        >
+          <AvatarBadge
+            title={current.title}
+            entityType={current.entityType}
+            roleCategory={current.roleCategory}
+            size="md"
+          />
+          <div className="min-w-0">
+            <span className="inline-block rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-bold uppercase text-[#c2410c] dark:bg-orange-500/20 dark:text-orange-300">
+              {ROLE_META[current.roleCategory].shortLabel}
+            </span>
+            <h2 className="mt-0.5 truncate font-display text-lg font-bold leading-tight text-[#171614] transition-colors group-hover:text-[#d9480f] group-hover:underline decoration-[#d9480f]/50 underline-offset-2 dark:text-white dark:group-hover:text-orange-400">
+              {current.title}
+            </h2>
+            <p className="truncate text-[11px] text-stone-500 dark:text-stone-400">
+              {current.district}, {current.state}
+            </p>
+          </div>
+        </Link>
 
-        <div className="my-3">
-          <MeterGauge score={displayScore} size="lg" />
+        <div className="shrink-0">
+          <MeterGauge score={displayScore} size="sm" />
         </div>
-
-        {current.headline && (
-          <a
-            href={current.newsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mb-3 line-clamp-2 rounded-xl border border-[#ece6db] bg-[#faf8f4] px-3 py-2 text-[11px] font-medium leading-snug text-stone-700 hover:border-[#d9480f]/50 hover:text-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-300"
-          >
-            &ldquo;{current.headline}&rdquo;
-          </a>
-        )}
       </div>
 
-      {/* Integrated 10-Second Quick-Rate Controls */}
-      <div className="rounded-xl border border-[#efe9de] bg-[#faf8f4] p-3 dark:border-stone-800 dark:bg-[#141512]">
+      {current.headline && (
+        <a
+          href={current.newsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 line-clamp-2 block rounded-lg border border-[#ece6db] bg-[#faf8f4] px-2.5 py-1.5 text-[11px] leading-snug text-stone-700 hover:border-[#d9480f]/50 hover:text-[#d9480f] dark:border-stone-700 dark:bg-[#111210] dark:text-stone-300"
+        >
+          &ldquo;{current.headline}&rdquo;
+        </a>
+      )}
+
+      {/* Compact Integrated Quick-Rate + Always-Visible Tags */}
+      <div className="mt-3 rounded-xl border border-[#efe9de] bg-[#faf8f4] p-3 dark:border-stone-800 dark:bg-[#141512]">
         <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
           <span className="text-stone-500 dark:text-stone-400">
             {alreadyRated !== undefined ? (
@@ -235,7 +242,7 @@ export function HeroSpotlightCard({ items, onRated }: HeroSpotlightCardProps) {
                   setPickedScore(val);
                   setError(null);
                 }}
-                className={`rounded-md border py-1.5 text-[11px] font-extrabold tabular-nums transition ${
+                className={`rounded-md border py-1 text-[11px] font-extrabold tabular-nums transition ${
                   active
                     ? "border-[#171614] bg-[#171614] text-white dark:border-[#d9480f] dark:bg-[#d9480f]"
                     : "border-[#dfd8ca] bg-white text-[#171614] hover:border-[#d9480f] hover:text-[#d9480f] dark:border-stone-700 dark:bg-[#1a1b18] dark:text-stone-200"
@@ -247,55 +254,55 @@ export function HeroSpotlightCard({ items, onRated }: HeroSpotlightCardProps) {
           })}
         </div>
 
-        {/* Tags & Submit expand cleanly only once user picks a score */}
-        {pickedScore !== null && (
-          <div className="mt-2.5 space-y-2 border-t border-[#e8e1d5] pt-2.5 dark:border-stone-800">
-            <div className="flex flex-wrap gap-1">
-              {quickTags.map((t) => {
-                const on = pickedTags.includes(t.label);
-                return (
-                  <button
-                    key={t.label}
-                    type="button"
-                    onClick={() => toggleTag(t.label)}
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
-                      on
-                        ? t.sentiment === "positive"
-                          ? "border-emerald-600 bg-emerald-600 text-white"
-                          : "border-rose-600 bg-rose-600 text-white"
-                        : "border-[#dfd8ca] bg-white text-stone-600 hover:border-stone-400 dark:border-stone-700 dark:bg-[#1a1b18] dark:text-stone-300"
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                );
-              })}
-            </div>
+        {/* Quick Tags (always visible!) */}
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {quickTags.map((t) => {
+            const on = pickedTags.includes(t.label);
+            return (
+              <button
+                key={t.label}
+                type="button"
+                onClick={() => toggleTag(t.label)}
+                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition ${
+                  on
+                    ? t.sentiment === "positive"
+                      ? "border-emerald-600 bg-emerald-600 text-white"
+                      : "border-rose-600 bg-rose-600 text-white"
+                    : "border-[#dfd8ca] bg-white text-stone-600 hover:border-stone-400 dark:border-stone-700 dark:bg-[#1a1b18] dark:text-stone-300"
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
 
-            {isTurnstileEnabled() && (
-              <TurnstileWidget onVerify={setTurnstileToken} resetSignal={resetSignal} />
-            )}
-
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={handleSubmit}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#d9480f] py-2 text-xs font-extrabold text-white transition hover:bg-[#c2410c] disabled:opacity-60"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              {submitting
-                ? "Saving..."
-                : alreadyRated !== undefined
-                  ? dict.quickRate.update
-                  : dict.quickRate.submit}
-            </button>
-
-            {error && (
-              <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-400">
-                {error}
-              </p>
-            )}
+        {isTurnstileEnabled() && pickedScore !== null && (
+          <div className="mt-2">
+            <TurnstileWidget onVerify={setTurnstileToken} resetSignal={resetSignal} />
           </div>
+        )}
+
+        <button
+          type="button"
+          disabled={submitting || pickedScore === null}
+          onClick={handleSubmit}
+          className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#d9480f] py-2 text-xs font-extrabold text-white transition hover:bg-[#c2410c] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          {submitting
+            ? "Saving..."
+            : pickedScore === null
+              ? "Pick a score above to submit"
+              : alreadyRated !== undefined
+                ? dict.quickRate.update
+                : dict.quickRate.submit}
+        </button>
+
+        {error && (
+          <p className="mt-1.5 text-[11px] font-semibold text-rose-700 dark:text-rose-400">
+            {error}
+          </p>
         )}
       </div>
 
