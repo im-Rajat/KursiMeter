@@ -51,11 +51,11 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen bg-[#f6f2ea] text-[#171614] antialiased transition-colors dark:bg-[#111210] dark:text-[#f5f3ee]">
+      <body className="min-h-screen overflow-x-hidden bg-[#f6f2ea] text-[#171614] antialiased transition-colors dark:bg-[#111210] dark:text-[#f5f3ee]">
         <AppProvider>
           <div className="flex min-h-screen flex-col">
             <Navbar />
-            <main className="flex-1 pb-20 md:pb-0">{children}</main>
+            <main className="min-w-0 flex-1 overflow-x-clip pb-20 md:pb-0">{children}</main>
             <Footer />
             <CompareTray />
             <MobileBottomNav />

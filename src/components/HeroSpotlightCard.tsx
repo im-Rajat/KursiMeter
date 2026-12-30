@@ -143,7 +143,7 @@ export function HeroSpotlightCard({ items, onRated }: HeroSpotlightCardProps) {
   }
 
   return (
-    <div className="rounded-3xl border-2 border-[#171614] bg-white p-4 shadow-[6px_6px_0_#171614] sm:p-5 dark:border-stone-700 dark:bg-[#1a1b18] dark:shadow-[6px_6px_0_#d9480f]">
+    <div className="w-full min-w-0 max-w-full overflow-hidden rounded-3xl border-2 border-[#171614] bg-white p-4 shadow-[6px_6px_0_#171614] sm:p-5 dark:border-stone-700 dark:bg-[#1a1b18] dark:shadow-[6px_6px_0_#d9480f]">
       {/* Top Bar: Label + Arrows */}
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-[#d9480f]">
@@ -213,7 +213,7 @@ export function HeroSpotlightCard({ items, onRated }: HeroSpotlightCardProps) {
       )}
 
       {/* Compact Integrated Quick-Rate + Always-Visible Tags */}
-      <div className="mt-3 rounded-xl border border-[#efe9de] bg-[#faf8f4] p-3 dark:border-stone-800 dark:bg-[#141512]">
+      <div className="mt-3 min-w-0 max-w-full overflow-hidden rounded-xl border border-[#efe9de] bg-[#faf8f4] p-3 dark:border-stone-800 dark:bg-[#141512]">
         <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
           <span className="text-stone-500 dark:text-stone-400">
             {alreadyRated !== undefined ? (
@@ -231,7 +231,7 @@ export function HeroSpotlightCard({ items, onRated }: HeroSpotlightCardProps) {
           )}
         </div>
 
-        <div className="flex snap-x snap-mandatory gap-1.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-11 sm:gap-1 sm:overflow-visible sm:pb-0">
+        <div className="flex w-full min-w-0 max-w-full snap-x snap-mandatory gap-1.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-11 sm:gap-1 sm:overflow-visible sm:pb-0">
           {SCORE_STEPS.map((val) => {
             const active = pickedScore === val;
             return (

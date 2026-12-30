@@ -370,12 +370,12 @@ export function DirectoryClient({
   }
 
   return (
-    <div className="editorial-bg">
-      {/* SPLIT EDITORIAL HERO (Completely Distinct From JanRate & RankYourPolitician!) */}
+    <div className="editorial-bg overflow-x-clip">
+      {/* SPLIT EDITORIAL HERO */}
       <section className="mx-auto max-w-7xl px-4 pb-6 pt-5 sm:px-6 sm:pb-10 sm:pt-12">
-        <div className="grid items-center gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
+        <div className="grid min-w-0 items-center gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
           {/* Left Column: Story + Instant Search + Actions */}
-          <div>
+          <div className="min-w-0">
             <div className="inline-flex items-center gap-2 rounded-full border border-orange-300/70 bg-orange-100/70 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#c2410c] sm:text-[11px] dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-300">
               {dict.hero.badge}
             </div>
@@ -608,18 +608,20 @@ export function DirectoryClient({
           </div>
 
           {/* Right Column: Single Unified In-The-News Spotlight + Quick-Rate Card */}
-          <HeroSpotlightCard
-            items={featuredPool}
-            onRated={(_slug, _score, updated) => {
-              if (!updated) {
-                setStats((prev) => ({ ...prev, totalRatings: prev.totalRatings + 1 }));
-              }
-            }}
-          />
+          <div className="min-w-0">
+            <HeroSpotlightCard
+              items={featuredPool}
+              onRated={(_slug, _score, updated) => {
+                if (!updated) {
+                  setStats((prev) => ({ ...prev, totalRatings: prev.totalRatings + 1 }));
+                }
+              }}
+            />
+          </div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      <div className="mx-auto min-w-0 max-w-7xl px-4 sm:px-6">
         {/* 3-Card CIVIC PULSE Spotlight Band (honest even before votes grow!) */}
         <section className="grid gap-3 md:grid-cols-3">
           {pulse.highest ? (

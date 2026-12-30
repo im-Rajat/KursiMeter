@@ -56,7 +56,7 @@ export function IndiaStateGrid() {
   const { dict } = useApp();
 
   return (
-    <section className="mt-10 rounded-2xl border border-[#e6dfd3] bg-white p-5 dark:border-[#2d2e29] dark:bg-[#1a1b18]">
+    <section className="mt-10 w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-[#e6dfd3] bg-white p-5 dark:border-[#2d2e29] dark:bg-[#1a1b18]">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h3 className="font-display text-lg font-bold text-[#171614] dark:text-white">

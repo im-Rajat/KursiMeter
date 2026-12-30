@@ -51,7 +51,7 @@ export function LiveActivityStrip() {
   if (items.length === 0) return null;
 
   return (
-    <section className="mt-4 overflow-hidden rounded-xl border border-[#e6dfd3] bg-white px-3.5 py-2.5 dark:border-[#2d2e29] dark:bg-[#1a1b18]">
+    <section className="mt-4 w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-[#e6dfd3] bg-white px-3.5 py-2.5 dark:border-[#2d2e29] dark:bg-[#1a1b18]">
       <div className="flex items-center gap-3 overflow-x-auto">
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
           <Activity className="h-3 w-3" />
